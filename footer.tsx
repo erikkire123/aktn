@@ -1,0 +1,2 @@
+import Link from "next/link";
+export function Footer(){return <footer className="footer"><div><div className="brand"><span className="brand-mark">A</span><span>AKTN <b>STORE</b></span></div><p>Your trusted Revengers X marketplace.</p></div><div className="footer-links"><Link href="/marketplace">Marketplace</Link><Link href="/rewards">Rewards</Link><Link href="/rules">Trading rules</Link><Link href="/admin">Admin</Link><a href="https://discord.gg/aktn">Discord ↗</a></div><small>© {new Date().getFullYear()} AKTN STORE. Independent community marketplace.</small></footer>}
