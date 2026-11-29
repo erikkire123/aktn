@@ -67,6 +67,8 @@ export function OrderForm({
   const [status, setStatus] = useState<OrderStatus>(order?.status ?? "pending");
   const [payment, setPayment] = useState<PaymentMethod>(order?.payment_method ?? "gamepass");
   const [when, setWhen] = useState(toLocalInput(order?.transaction_at ?? new Date().toISOString()));
+  // Older orders often have no known date — staff can leave it out.
+  const [dateUnknown, setDateUnknown] = useState(order ? order.transaction_at === null : false);
   const [notes, setNotes] = useState(order?.notes ?? "");
   const [discountMode, setDiscountMode] = useState<"auto" | "keep" | "manual">(order ? "keep" : "auto");
   const [manualPct, setManualPct] = useState<number>(order ? Number(order.discount_percent) : 0);
@@ -153,7 +155,7 @@ export function OrderForm({
           customer_id: customerId,
           status,
           payment_method: payment,
-          transaction_at: new Date(when).toISOString(),
+          transaction_at: dateUnknown ? null : new Date(when).toISOString(),
           notes,
           items: lines.map((l) => ({ product_id: l.product_id, existing_item_id: l.existing_item_id, custom_yen: l.existing_item_id ? undefined : l.custom_yen, custom_price: l.existing_item_id ? undefined : l.custom_price, quantity: l.quantity })),
           discount: discountMode === "manual" ? { mode: "manual", percent: manualPct } : discountMode === "keep" && order ? { mode: "keep" } : { mode: "auto" },
@@ -310,8 +312,20 @@ export function OrderForm({
             </select>
           </div>
           <div>
-            <Label htmlFor="o-when">Transaction date</Label>
-            <input id="o-when" type="datetime-local" className="field" value={when} onChange={(e) => setWhen(e.target.value)} required />
+            <Label htmlFor="o-when" hint="optional">Date</Label>
+            <input
+              id="o-when"
+              type="datetime-local"
+              className="field disabled:opacity-35"
+              value={when}
+              onChange={(e) => setWhen(e.target.value)}
+              disabled={dateUnknown}
+              required={!dateUnknown}
+            />
+            <label className="mt-2 flex items-center gap-2 text-[12.5px] text-silver">
+              <input type="checkbox" className="accent-[#e5162b]" checked={dateUnknown} onChange={(e) => setDateUnknown(e.target.checked)} />
+              Don&apos;t know the date (older order)
+            </label>
           </div>
           <div>
             <Label>Discount</Label>

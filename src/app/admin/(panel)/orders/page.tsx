@@ -103,7 +103,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   <Td>
                     <StatusBadge status={o.status} />
                   </Td>
-                  <Td className="whitespace-nowrap text-silver">{date(o.transaction_at)}</Td>
+                  <Td className="whitespace-nowrap text-silver">{o.transaction_at ? date(o.transaction_at) : <span className="text-white/30">Unknown</span>}</Td>
                   <Td className="tabular text-right font-semibold">
                     {robux(o.total)}
                     {o.discount_amount > 0 && <span className="block text-[11px] font-normal text-silver-dim">−{o.discount_percent}%</span>}

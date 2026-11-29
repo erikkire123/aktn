@@ -57,7 +57,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const prog = c ? rankProgress(c.completed_orders, Number(c.total_spent)) : null;
   const rank = viewer.rank;
   const fromDiscord = viewer.rankSource === "discord";
-  const publicHandle = c?.roblox_username ?? null;
+  const publicHandle = c?.hide_from_leaderboard ? null : (viewer.username ?? c?.roblox_username ?? null);
 
   return (
     <>
@@ -76,6 +76,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <RoleBadges roles={roles} className="mt-3" />
           </div>
           <div className="flex gap-2 sm:flex-col">
+            {publicHandle && (
+              <Link href={`/u/${encodeURIComponent(publicHandle)}`} className={buttonClass("secondary", "sm")}>
+                Public profile
+              </Link>
+            )}
             {viewer.isAdmin && (
               <Link href="/admin" className={buttonClass("secondary", "sm")}>
                 Open panel
@@ -144,11 +149,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <section className="mt-10">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
               <h2 className="display text-[24px] font-semibold">Your orders</h2>
-              {publicHandle && !c.hide_from_leaderboard && (
-                <Link href={`/u/${encodeURIComponent(publicHandle)}`} className="text-[13px] text-silver-dim hover:text-paper">
-                  View public profile
-                </Link>
-              )}
             </div>
             {orders.length === 0 ? (
               <EmptyState title="No orders yet" />
@@ -174,7 +174,7 @@ function OrderList({ orders }: { orders: (Order & { items: OrderItem[] })[] }) {
                 <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${STATUS[o.status].cls}`}>{STATUS[o.status].label}</span>
               </p>
               <p className="mt-0.5 text-[12.5px] text-silver-dim">
-                {date(o.transaction_at)} · {o.payment_method === "plus" ? "Plus" : o.payment_method === "gamepass" ? "Gamepass" : "Other"}
+                {o.transaction_at ? `${date(o.transaction_at)} · ` : ""}{o.payment_method === "plus" ? "Plus" : o.payment_method === "gamepass" ? "Gamepass" : "Other"}
               </p>
             </div>
             <div className="text-right">

@@ -20,7 +20,7 @@ const OrderInput = z.object({
   customer_id: z.string().uuid("Choose a customer"),
   status: z.enum(STATUSES),
   payment_method: z.enum(["gamepass", "plus", "other"]),
-  transaction_at: z.string().datetime({ offset: true, message: "Enter a valid transaction date" }),
+  transaction_at: z.string().datetime({ offset: true, message: "Enter a valid transaction date" }).nullable(), // null = date unknown
   notes: z.string().max(4000).default(""),
   items: z
     .array(
@@ -73,7 +73,7 @@ const summary = (o: Partial<Order>, items: { product_name: string; quantity: num
   discount: `${o.discount_percent}% (${o.discount_source})`,
   total: o.total,
   items: items.map((i) => `${i.product_name} × ${i.quantity}`).join(", "),
-  transaction_at: o.transaction_at,
+  transaction_at: o.transaction_at ?? "unknown",
 });
 
 export async function saveOrder(raw: OrderInput) {

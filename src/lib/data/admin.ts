@@ -15,7 +15,8 @@ export async function listOrders(f: { status?: string; q?: string; payment?: str
   let query = db()
     .from("orders")
     .select("*, customer:customers(id, roblox_username), items:order_items(product_name, quantity)")
-    .order("transaction_at", { ascending: false })
+    .order("transaction_at", { ascending: false, nullsFirst: false })
+    .order("order_number", { ascending: false })
     .limit(f.limit ?? 500);
   if (f.status && f.status !== "all") query = query.eq("status", f.status);
   if (f.payment && f.payment !== "all") query = query.eq("payment_method", f.payment);
@@ -134,7 +135,8 @@ export async function revenueSeries(range: Range) {
   else if (range === "90d") since.setUTCDate(since.getUTCDate() - 89);
   else if (range === "12m") since.setUTCMonth(since.getUTCMonth() - 11, 1);
 
-  let q = db().from("orders").select("total, yen_total, transaction_at").eq("status", "completed").order("transaction_at");
+  // Orders with an unknown date count in totals but can't be placed on the chart.
+  let q = db().from("orders").select("total, yen_total, transaction_at").eq("status", "completed").not("transaction_at", "is", null).order("transaction_at");
   if (range !== "all") q = q.gte("transaction_at", since.toISOString());
   const rows = must(await q, [] as { total: number; yen_total: number; transaction_at: string }[]);
 

@@ -93,7 +93,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                           <Td>
                             <StatusBadge status={o.status} />
                           </Td>
-                          <Td className="text-silver">{date(o.transaction_at)}</Td>
+                          <Td className="text-silver">{o.transaction_at ? date(o.transaction_at) : <span className="text-white/30">Unknown</span>}</Td>
                           <Td className="tabular text-right font-semibold">{robux(o.total)}</Td>
                         </tr>
                       ))}

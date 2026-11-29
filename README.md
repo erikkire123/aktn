@@ -27,6 +27,7 @@ cp .env.example .env.local
    2. `supabase/migrations/0002_seed.sql` loads categories, every product at its launch price, and the team. Run this one **once only**.
    3. `supabase/migrations/0003_gamepass_links.sql` adds Gamepass links to products. It's safe to re-run.
    4. `supabase/migrations/0004_plus_accounts.sql` renames Premium to Plus, removes Robux from the public stats, and adds settings. It's safe to re-run.
+   5. `supabase/migrations/0005_optional_dates.sql` makes order dates optional. It's safe to re-run.
 3. Go to **Project Settings → API** and copy into `.env.local`:
    - Project URL → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon` `public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -85,9 +86,19 @@ Roles show on the customer's profile and on their page in the dashboard, in the 
 
 ### Public profiles
 
-Every customer has a public profile at `/u/<name>`, where the name is either their **Roblox username** or their **Discord username**, with or without `@`. For example: `aktnstore.vercel.app/u/KaitoRX`. It shows their Discord avatar and name, the roles you've chosen, their rank, their totals, their leaderboard position and their completed orders, but never notes, payment details or Discord IDs. Leaderboard names link to profiles.
+Every customer, and **every member of your Discord server**, has a public profile at `/u/<name>`. The name can be a **Roblox username**, **Discord username**, **display name** or **server nickname**, with or without `@`. For example: `aktnstore.vercel.app/u/KaitoRX`.
+
+Server members who aren't customers yet get a profile with their Discord avatar, name, the roles you've chosen and their role discount. As soon as staff record an order for someone, using their Discord ID on the customer record, their orders appear on the same profile.
+
+> For server-member lookups, turn on **Server Members Intent** in the Discord developer portal under **Bot → Privileged Gateway Intents**, then save.
+
+Customer profiles show their Discord avatar and name, the roles you've chosen, their rank, their totals, their leaderboard position and their completed orders, but never notes, payment details or Discord IDs. Leaderboard names link to profiles.
 
 - **Hide from leaderboard** on a customer also hides their public profile.
+
+### Order dates
+
+The order date is optional. For older orders where nobody knows the date, tick **Don't know the date** in the order editor. Those orders still count towards totals, ranks, the leaderboard and profiles; they just don't appear on the revenue chart, and they show as "Unknown" in the dashboard.
 - A customer's Discord username updates automatically when they log in, so `/u/<discord name>` keeps working after they rename.
 
 ### Orders, ranks and discounts

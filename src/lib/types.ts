@@ -74,7 +74,7 @@ export interface Order {
   total: number;
   yen_total: number;
   notes: string;
-  transaction_at: string;
+  transaction_at: string | null; // null = date unknown
   completed_at: string | null;
   created_by: string | null;
   created_at: string;
