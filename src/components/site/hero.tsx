@@ -1,56 +1,53 @@
 "use client";
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
-import Image from "next/image";
-import { ShoppingBag } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { Store } from "lucide-react";
 import { DISCORD, SITE } from "@/lib/config";
 import { ButtonLink } from "../ui/button";
 import { DiscordIcon } from "./discord-icon";
 
-const ease = [0.32, 0.72, 0, 1] as const;
+const ease = [0.22, 1, 0.36, 1] as const;
+
+function Word({ text, className, letterClass, delay }: { text: string; className: string; letterClass: string; delay: number }) {
+  const reduce = useReducedMotion();
+  return (
+    <span className={`block whitespace-nowrap ${className}`} aria-hidden>
+      {text.split("").map((ch, i) => (
+        <motion.span
+          key={i}
+          className={`inline-block ${letterClass}`}
+          initial={reduce ? false : { y: "0.4em", opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.9, delay: delay + i * 0.06, ease }}
+        >
+          {ch}
+        </motion.span>
+      ))}
+    </span>
+  );
+}
 
 export function Hero() {
   const reduce = useReducedMotion();
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const rx = useSpring(useTransform(my, [-0.5, 0.5], [4, -4]), { stiffness: 120, damping: 20 });
-  const ry = useSpring(useTransform(mx, [-0.5, 0.5], [-6, 6]), { stiffness: 120, damping: 20 });
-
   return (
-    <section className="relative pb-10 pt-6 text-center sm:pt-10">
-      <motion.div
-        initial={reduce ? false : { opacity: 0, y: 30, scale: 0.96, filter: "blur(10px)" }}
-        animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-        transition={{ duration: 1.1, ease }}
-        className="relative mx-auto max-w-4xl [perspective:1400px]"
-        onPointerMove={(e) => {
-          if (reduce) return;
-          const r = e.currentTarget.getBoundingClientRect();
-          mx.set((e.clientX - r.left) / r.width - 0.5);
-          my.set((e.clientY - r.top) / r.height - 0.5);
-        }}
-        onPointerLeave={() => {
-          mx.set(0);
-          my.set(0);
-        }}
-      >
-        <div aria-hidden className="absolute -inset-x-10 -inset-y-6 -z-10 rounded-[48px] bg-crimson/25 blur-[80px]" />
-        <motion.div style={reduce ? undefined : { rotateX: rx, rotateY: ry }} className="glass-strong rounded-[28px] p-2 sm:rounded-[36px] sm:p-2.5">
-          <div className="relative overflow-hidden rounded-[22px] sm:rounded-[28px]">
-            <Image src="/banner.webp" alt="AKTN STORE" width={1600} height={640} priority className="h-auto w-full" sizes="(min-width: 1024px) 900px, 100vw" />
-            <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[22px] ring-1 ring-inset ring-white/10 sm:rounded-[28px]" />
-            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_35%,rgb(255_255_255/0.07)_50%,transparent_65%)]" />
-          </div>
-        </motion.div>
-      </motion.div>
+    <section className="relative pb-12 pt-10 text-center sm:pt-16">
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-[38%] -z-10 h-[60%] w-[90%] max-w-3xl -translate-x-1/2 -translate-y-1/2 rounded-full bg-crimson/25 blur-[110px]" />
+      <h1 className="sr-only">AKTN STORE — {SITE.tagline}</h1>
+      <div className="display select-none font-extrabold leading-[0.8] tracking-[-0.065em]">
+        <Word text="AKTN" delay={0} className="text-[clamp(72px,24vw,232px)]" letterClass="text-silver-gradient" />
+        <Word
+          text="STORE"
+          delay={0.18}
+          className="text-[clamp(56px,19vw,184px)] [text-shadow:0_10px_60px_rgba(229,22,43,0.35)]"
+          letterClass="bg-gradient-to-b from-[#ff4a5c] via-crimson to-crimson-deep bg-clip-text text-transparent"
+        />
+      </div>
 
-      <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.45, ease }}>
-        <h1 className="display text-silver-gradient mx-auto mt-10 max-w-3xl text-[38px] font-semibold leading-[1.04] sm:text-[60px]">{SITE.tagline}</h1>
-        <p className="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-silver sm:text-[17px]">
-          Yen, crates and exclusive items for Revengers X — priced in Robux, delivered by real staff through Discord tickets.
-        </p>
+      <motion.div initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.75, ease }}>
+        <p className="display mx-auto mt-8 max-w-xl text-[22px] font-semibold leading-snug tracking-[-0.02em] text-paper sm:text-[26px]">{SITE.tagline}</p>
+        <p className="mx-auto mt-2 max-w-md text-[15px] leading-relaxed text-silver-dim">Yen, crates and exclusive items — paid in Robux, handled by real staff in Discord.</p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <ButtonLink href="/marketplace" size="lg">
-            <ShoppingBag className="size-[18px]" /> Browse products
+            <Store className="size-[18px]" /> Browse products
           </ButtonLink>
           <ButtonLink href={DISCORD.primary} external variant="secondary" size="lg">
             <DiscordIcon className="size-[18px]" /> Join Discord

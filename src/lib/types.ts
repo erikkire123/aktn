@@ -21,6 +21,7 @@ export interface Product {
   bundle_size: number;
   yen_amount: number;
   image_url: string | null;
+  gamepass_url: string | null;
   stock_status: StockStatus;
   featured: boolean;
   sort_order: number;

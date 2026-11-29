@@ -1,9 +1,14 @@
 export const NAV = [
-  { href: "/marketplace", label: "Marketplace" },
+  { href: "/marketplace", label: "Shop" },
   { href: "/rewards", label: "Rewards" },
-  { href: "/leaderboard", label: "Top spenders" },
+  { href: "/leaderboard", label: "Leaderboard" },
   { href: "/team", label: "Team" },
-  { href: "/payments", label: "Payments" },
-  { href: "/rules", label: "Rules" },
-  { href: "/sell", label: "Sell to us" },
+  { href: "/info", label: "Info" },
+];
+
+export const INFO_SECTIONS = [
+  { id: "how-to-buy", label: "How to buy" },
+  { id: "payments", label: "Payments" },
+  { id: "rules", label: "Rules" },
+  { id: "sell", label: "Sell to us" },
 ];

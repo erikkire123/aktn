@@ -1,12 +1,12 @@
 "use client";
-import { Minus, Plus, ShoppingBag } from "lucide-react";
+import { ExternalLink, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { isBuyable, STOCK_LABEL, tierLabel, unitPrice, type ProductGroup } from "@/lib/catalogue";
 import { compactYen, fmt, robux } from "@/lib/format";
 import { applyDiscount, PREMIUM_DISCOUNT } from "@/lib/pricing";
 import type { PaymentMethod } from "@/lib/types";
-import { Button } from "../ui/button";
+import { Button, buttonClass } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { Badge } from "../ui/primitives";
 import { Segmented } from "../ui/segmented";
@@ -34,7 +34,7 @@ export function ProductDialog({ group, onClose }: { group: ProductGroup | null; 
 
   const buyable = isBuyable(tier.stock_status);
   const savings = multi && base && tier.bundle_size > base.bundle_size ? 1 - unitPrice(tier) / unitPrice(base) : 0;
-  const item = { productId: tier.id, name: tier.name, category: group.category.name, price: tier.price, quantity: qty, yen: tier.yen_amount };
+  const item = { productId: tier.id, name: tier.name, category: group.category.name, price: tier.price, quantity: qty, yen: tier.yen_amount, gamepass: tier.gamepass_url };
 
   return (
     <Dialog
@@ -56,6 +56,11 @@ export function ProductDialog({ group, onClose }: { group: ProductGroup | null; 
           >
             <ShoppingBag className="size-4" /> Add to order slip
           </Button>
+          {tier.gamepass_url && buyable && (
+            <a href={tier.gamepass_url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")}>
+              Gamepass <ExternalLink className="size-3.5" />
+            </a>
+          )}
           <Button disabled={!buyable} onClick={() => copyAndOpenDiscord(buildTicketMessage([item], method))}>
             Buy via Discord ticket
           </Button>
@@ -164,7 +169,9 @@ export function ProductDialog({ group, onClose }: { group: ProductGroup | null; 
               <dd className="tabular display text-2xl font-semibold">{robux(calc.total)}</dd>
             </div>
             <p className="pt-1 text-[11.5px] leading-relaxed text-silver-dim">
-              {method === "gamepass" ? "Gamepass prices already include Roblox's 30% fee. A trusted middleman handles every Gamepass deal." : "Mention Premium when you open your ticket."}
+              {method === "gamepass"
+                ? `Gamepass prices already include Roblox's 30% fee. A trusted middleman handles every Gamepass deal${tier.gamepass_url ? " — only buy the gamepass after staff confirm your order in the ticket" : ""}.`
+                : "Mention Premium when you open your ticket."}
             </p>
           </dl>
         </div>

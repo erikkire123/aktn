@@ -50,7 +50,11 @@ export function ProductsManager({ categories, products }: { categories: Category
                   <h2 className="text-[14px] font-semibold">
                     {c.name} <span className="ml-1 font-normal text-silver-dim">{list.length}</span>
                   </h2>
-                  {c.description && <p className="text-[12px] text-silver-dim">{c.description}</p>}
+                  {c.slug === "yen" ? (
+                    <p className="text-[12px] text-silver-dim">Set amounts for the Yen calculator. Custom amounts are priced on a sliding scale between these — set &ldquo;Yen delivered&rdquo; on each.</p>
+                  ) : (
+                    c.description && <p className="text-[12px] text-silver-dim">{c.description}</p>
+                  )}
                 </div>
                 <div className="flex gap-1">
                   <Button
@@ -85,6 +89,11 @@ export function ProductsManager({ categories, products }: { categories: Category
                               )}
                               <span className="font-medium">{p.name}</span>
                               {p.featured && <Sparkles className="size-3.5 text-crimson" aria-label="Featured" />}
+                              {p.gamepass_url && (
+                                <a href={p.gamepass_url} target="_blank" rel="noopener noreferrer" className="rounded-md border border-white/10 px-1.5 py-0.5 text-[10.5px] text-silver-dim hover:text-paper">
+                                  Gamepass
+                                </a>
+                              )}
                             </div>
                             {p.group_name && <span className="text-[11.5px] text-silver-dim">Group: {p.group_name}</span>}
                           </td>
@@ -169,11 +178,12 @@ function ProductDialog({ product, categories, defaultCategory, onClose }: { prod
             bundle_size: p.bundle_size,
             yen_amount: p.yen_amount,
             image_url: p.image_url ?? "",
+            gamepass_url: p.gamepass_url ?? "",
             stock_status: p.stock_status,
             featured: p.featured,
             sort_order: p.sort_order,
           }
-        : { category_id: defaultCategory ?? categories[0]?.id ?? "", group_name: "", name: "", description: "", price: 0, bundle_size: 1, yen_amount: 0, image_url: "", stock_status: "in_stock", featured: false, sort_order: 0 },
+        : { category_id: defaultCategory ?? categories[0]?.id ?? "", group_name: "", name: "", description: "", price: 0, bundle_size: 1, yen_amount: 0, image_url: "", gamepass_url: "", stock_status: "in_stock", featured: false, sort_order: 0 },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product]);
@@ -257,6 +267,18 @@ function ProductDialog({ product, categories, defaultCategory, onClose }: { prod
         <div className="sm:col-span-2">
           <Label htmlFor="p-desc" hint={`${String(f.description ?? "").length}/500`}>Description</Label>
           <textarea id="p-desc" rows={2} maxLength={500} className="field resize-y" value={String(f.description ?? "")} onChange={(e) => set("description", e.target.value)} />
+        </div>
+        <div className="sm:col-span-2">
+          <Label htmlFor="p-gp" hint="optional">Gamepass link</Label>
+          <input
+            id="p-gp"
+            type="url"
+            className="field"
+            value={String(f.gamepass_url ?? "")}
+            onChange={(e) => set("gamepass_url", e.target.value)}
+            placeholder="https://www.roblox.com/game-pass/…"
+          />
+          <p className="mt-1 text-[11.5px] text-silver-dim">Shown as a Gamepass button on this product. Leave empty if there isn&apos;t one.</p>
         </div>
         <div className="sm:col-span-2">
           <Label hint="optional">Image</Label>

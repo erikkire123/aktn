@@ -1,35 +1,20 @@
 import Link from "next/link";
 import { DISCORD } from "@/lib/config";
+import { INFO_SECTIONS, NAV } from "@/lib/nav";
 import { DiscordIcon } from "./discord-icon";
-import { NAV } from "@/lib/nav";
 
 export function Footer() {
   return (
     <footer className="mt-24 border-t border-white/[0.06]">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
-        <div>
-          <p className="display text-lg font-bold tracking-[-0.02em]">
+      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-10 px-5 py-12 sm:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div className="col-span-2 sm:col-span-1">
+          <p className="display text-lg font-extrabold tracking-[-0.03em]">
             AKTN <span className="text-crimson">STORE</span>
           </p>
           <p className="mt-2 max-w-xs text-[13px] leading-relaxed text-silver-dim">Yen, crates and exclusive items for Revengers X. Every order is handled by our team in a Discord ticket.</p>
         </div>
-        <div>
-          <p className="mb-3 text-[13px] font-medium text-paper">Store</p>
-          <ul className="space-y-2 text-[13px] text-silver-dim">
-            {NAV.map((n) => (
-              <li key={n.href}>
-                <Link href={n.href} className="transition-colors hover:text-paper">
-                  {n.label}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <Link href="/how-to-buy" className="transition-colors hover:text-paper">
-                How to buy
-              </Link>
-            </li>
-          </ul>
-        </div>
+        <FooterList title="Store" links={NAV.map((n) => ({ href: n.href, label: n.label }))} />
+        <FooterList title="Info" links={INFO_SECTIONS.map((s) => ({ href: `/info#${s.id}`, label: s.label }))} />
         <div>
           <p className="mb-3 text-[13px] font-medium text-paper">Community</p>
           <ul className="space-y-2 text-[13px] text-silver-dim">
@@ -51,5 +36,22 @@ export function Footer() {
         <p>Not affiliated with Roblox Corporation or Revengers X.</p>
       </div>
     </footer>
+  );
+}
+
+function FooterList({ title, links }: { title: string; links: { href: string; label: string }[] }) {
+  return (
+    <div>
+      <p className="mb-3 text-[13px] font-medium text-paper">{title}</p>
+      <ul className="space-y-2 text-[13px] text-silver-dim">
+        {links.map((l) => (
+          <li key={l.href}>
+            <Link href={l.href} className="transition-colors hover:text-paper">
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

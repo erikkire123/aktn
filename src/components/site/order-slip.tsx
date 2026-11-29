@@ -18,6 +18,7 @@ export interface SlipItem {
   price: number;
   quantity: number;
   yen: number;
+  gamepass?: string | null;
 }
 
 interface SlipCtx {
@@ -83,7 +84,7 @@ export function useOrderSlip() {
 export function buildTicketMessage(items: SlipItem[], method: PaymentMethod) {
   const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
   const calc = applyDiscount(subtotal, method === "premium" ? PREMIUM_DISCOUNT : 0);
-  const lines = items.map((i) => `• ${i.name} × ${i.quantity} — ${fmt(i.price * i.quantity)} R$`);
+  const lines = items.map((i) => `• ${i.name} × ${i.quantity} — ${fmt(i.price * i.quantity)} R$${i.gamepass ? `\n  Gamepass: ${i.gamepass}` : ""}`);
   return [
     "**AKTN STORE — order request**",
     ...lines,

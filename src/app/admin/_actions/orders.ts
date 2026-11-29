@@ -8,6 +8,8 @@ import { calculateOrder, type CalcLine, type DiscountMode } from "@/lib/order-ca
 import { rankFor } from "@/lib/ranks";
 import { createServiceClient } from "@/lib/supabase/admin";
 import type { Order, OrderItem, OrderStatus } from "@/lib/types";
+import { compactYen } from "@/lib/format";
+import { YEN_MAX, YEN_MIN, YEN_STEP, yenPrice } from "@/lib/yen";
 
 const uuid = z.string().uuid();
 const STATUSES = ["pending", "completed", "cancelled", "refunded"] as const;
@@ -24,6 +26,7 @@ const OrderInput = z.object({
       z.object({
         product_id: uuid.nullable(),
         existing_item_id: uuid.optional(),
+        custom_yen: z.number().int().min(YEN_MIN, "Custom Yen must be at least 1,000").max(YEN_MAX).multipleOf(YEN_STEP).optional(),
         quantity: z.number().int().min(1, "Quantity must be at least 1").max(100000),
       }),
     )
@@ -88,7 +91,14 @@ export async function saveOrder(raw: OrderInput) {
     }
 
     // Resolve line snapshots. Existing lines keep their original price; new lines use the current product price.
-    const productIds = input.items.filter((i) => !i.existing_item_id && i.product_id).map((i) => i.product_id!) as string[];
+    const productIds = input.items.filter((i) => !i.existing_item_id && !i.custom_yen && i.product_id).map((i) => i.product_id!) as string[];
+    let yenScale: { amount: number; price: number }[] = [];
+    if (input.items.some((i) => i.custom_yen && !i.existing_item_id)) {
+      const { data: cat } = await db.from("categories").select("id").eq("slug", "yen").maybeSingle();
+      const { data: presets } = cat ? await db.from("products").select("price, yen_amount").eq("category_id", cat.id).gt("yen_amount", 0) : { data: [] };
+      yenScale = (presets ?? []).map((p) => ({ amount: Number(p.yen_amount), price: p.price }));
+      if (!yenScale.length) return { ok: false, error: "Add Yen set amounts in Products before recording custom Yen." };
+    }
     const { data: products } = productIds.length
       ? await db.from("products").select("id, name, price, yen_amount, stock_status, category:categories(name)").in("id", productIds)
       : { data: [] as never[] };
@@ -100,6 +110,10 @@ export async function saveOrder(raw: OrderInput) {
         const ex = existing?.items.find((x) => x.id === it.existing_item_id);
         if (!ex) return { ok: false, error: "An order line changed while you were editing. Reload and try again." };
         lines.push({ product_id: ex.product_id, product_name: ex.product_name, category_name: ex.category_name, unit_price: ex.unit_price, quantity: it.quantity, yen_amount: ex.yen_amount });
+        continue;
+      }
+      if (it.custom_yen) {
+        lines.push({ product_id: null, product_name: `Custom Yen — ${compactYen(it.custom_yen)}`, category_name: "Yen", unit_price: yenPrice(it.custom_yen, yenScale), quantity: it.quantity, yen_amount: it.custom_yen });
         continue;
       }
       const p = it.product_id ? pmap.get(it.product_id) : null;

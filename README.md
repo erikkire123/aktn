@@ -2,7 +2,7 @@
 
 Storefront and private staff dashboard for AKTN STORE, a Revengers X marketplace.
 
-- **Public site:** home, marketplace (search, filters, sort, tiered bundles, quantity and Premium price calculator, order slip), rewards, top-spenders leaderboard, team, payments, rules, sell to us, how to buy.
+- **Public site:** home, shop (Yen calculator with slider, set amounts and custom amounts; crates with bundle sizes; exclusive items; search, sort, Premium price calculator, order slip, Gamepass buttons), rewards, top-spenders leaderboard, team (live Discord avatars), and an Info page covering how to buy, payments, rules and sell to us. Phones get an app-style bottom tab bar.
 - **Dashboard (`/admin`):** Discord sign-in with an allowlist. It has an overview with revenue charts, orders, customers with automatic ranks, products and categories with image uploads, the team page, testimonials, an append-only activity log, and staff access with roles and permissions.
 - **No fake data.** Every public number (stats, leaderboard, testimonials) comes from records staff enter. The site never takes payment: every Buy button sends the customer to a Discord ticket.
 
@@ -25,6 +25,7 @@ cp .env.example .env.local
 2. Open **SQL Editor** and run these two files in order:
    1. `supabase/migrations/0001_schema.sql` creates the tables, security rules, functions, the append-only log and the `media` storage bucket.
    2. `supabase/migrations/0002_seed.sql` loads categories, every product at its launch price, and the team. Run this one **once only**.
+   3. `supabase/migrations/0003_gamepass_links.sql` adds Gamepass links to products. It's safe to re-run.
 3. Go to **Project Settings → API** and copy into `.env.local`:
    - Project URL → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon` `public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -108,9 +109,34 @@ Discount amounts round to the nearest Robux, and exact halves round in the custo
 
 Products that share a **Card group** within one category appear as one card with a tier picker. For example, the four "Release Crate" bundles become ×1 / ×10 / ×100 / ×1,000. Leave the group empty for single items such as Headless.
 
-### Discord data
+### Discord profiles on the Team page
 
-Nothing on the site pretends to be live Discord data. The optional `DISCORD_BOT_TOKEN` is used for one thing only: fetching staff avatars by Discord ID, cached for a day. Without it, the site uses uploaded avatars or initials. Leaderboard avatars come from Roblox's public thumbnails API when a customer has a Roblox user ID on file.
+With `DISCORD_BOT_TOKEN` set, the Team page loads each staff member's real Discord avatar, display name and @username from their Discord ID. Results are cached for an hour, so a new profile picture shows up within an hour. An avatar uploaded in the dashboard overrides the Discord one. Without the token, the site shows initials.
+
+To get a token (about 2 minutes):
+1. Go to [discord.com/developers/applications](https://discord.com/developers/applications) and open the same app you used for login. Go to **Bot**, click **Reset Token**, and copy the token.
+2. In Vercel, go to **Settings → Environment Variables** and add `DISCORD_BOT_TOKEN` as a **Secret**, then redeploy.
+
+The bot needs no permissions and doesn't have to join any server. It's used only to look up public profiles by ID.
+
+Nothing else on the site claims to be live Discord data. Leaderboard avatars come from Roblox's public thumbnails API when a customer has a Roblox user ID on file.
+
+### Yen calculator and custom amounts
+
+The Yen products in **Products → Yen** are the *set amounts* (1k, 10k, 100k, 1m, 2.5m), and each needs its **Yen delivered** field set. Customers can tap a set amount, drag the slider, or type any amount (e.g. `150k` or `1.5m`), from 1k to 10m in steps of 1k.
+
+- Set amounts cost exactly their listed price.
+- Custom amounts are priced on a sliding scale between the two nearest set amounts and rounded up to whole Robux. For example, 150k costs 279 R$ and 500k costs 864 R$. More Yen never costs less. The rule is in `src/lib/yen.ts`.
+- Editing a set amount's price updates the whole scale.
+- Staff can record custom Yen in an order with **Add Yen** in the order editor. The price is recalculated on the server.
+
+### Gamepass links
+
+Each product has an optional **Gamepass link** in **Products → Edit**. Only `https://www.roblox.com/...` links are accepted. When it's set:
+- the product and the Yen set amount show a **Gamepass** button, with a note to only buy after staff confirm the order in the ticket;
+- the link is included in the order message customers paste into their ticket.
+
+Custom Yen amounts never show a Gamepass button, because staff arrange those in the ticket.
 
 ### Testimonials
 
@@ -122,7 +148,7 @@ The homepage shows only testimonials that staff have added **and** published. Ad
 
 ```
 supabase/migrations/   SQL schema + seed
-src/app/(site)/        public pages
+src/app/(site)/        public pages (old /payments, /rules, /sell, /how-to-buy redirect to /info)
 src/app/admin/         dashboard pages + server actions (_actions/)
 src/app/auth/callback  Discord OAuth callback
 src/components/site    storefront components

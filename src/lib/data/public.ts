@@ -68,17 +68,23 @@ export const getLeaderboard = async (limit = 25): Promise<Loaded<LeaderboardEntr
   };
 };
 
-export type StaffWithAvatar = StaffMember & { resolvedAvatar: string | null; avatarSource: "discord" | "manual" | null };
+export type StaffWithAvatar = StaffMember & {
+  resolvedAvatar: string | null;
+  avatarSource: "discord" | "manual" | null;
+  discordUsername: string | null;
+  discordDisplayName: string | null;
+};
 
 export const getStaff = async (): Promise<Loaded<StaffWithAvatar[]>> => {
   const r = await run<StaffMember[]>([], async () =>
     await createPublicClient().from("staff_members").select("*").order("is_owner", { ascending: false }).order("sort_order"),
   );
   const enriched = await Promise.all(
-    r.data.map(async (s) => {
-      if (s.avatar_url) return { ...s, resolvedAvatar: s.avatar_url, avatarSource: "manual" as const };
+    r.data.map(async (s): Promise<StaffWithAvatar> => {
       const d = s.discord_id ? await fetchDiscordUser(s.discord_id) : null;
-      return { ...s, resolvedAvatar: d?.avatarUrl ?? null, avatarSource: d?.avatarUrl ? ("discord" as const) : null };
+      const base = { ...s, discordUsername: d?.username ?? s.discord_username ?? null, discordDisplayName: d?.displayName ?? null };
+      if (s.avatar_url) return { ...base, resolvedAvatar: s.avatar_url, avatarSource: "manual" };
+      return { ...base, resolvedAvatar: d?.avatarUrl ?? null, avatarSource: d?.avatarUrl ? "discord" : null };
     }),
   );
   return { data: enriched, error: r.error };

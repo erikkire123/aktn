@@ -4,6 +4,7 @@ import { Hero } from "@/components/site/hero";
 import { LeaderboardTable } from "@/components/site/leaderboard";
 import { FeaturedGrid } from "@/components/site/marketplace";
 import { RankTrack } from "@/components/site/rank-track";
+import { QuickLinks } from "@/components/site/quick-links";
 import { StatsStrip } from "@/components/site/stats-strip";
 import { Testimonials } from "@/components/site/testimonials";
 import { Avatar, SectionHeading } from "@/components/ui/primitives";
@@ -23,12 +24,17 @@ export default async function Home() {
   return (
     <>
       <Hero />
-      <StatsStrip stats={stats.data} />
+      <QuickLinks categories={catalogue.categories} products={catalogue.products} />
+      <div className="mt-6">
+        <StatsStrip stats={stats.data} />
+      </div>
 
-      <section className="mt-24">
-        <SectionHeading title="Featured" sub="Popular picks from the marketplace." action={more("/marketplace", "View all products")} />
-        <FeaturedGrid categories={catalogue.categories} products={catalogue.products} />
-      </section>
+      {catalogue.products.some((p) => p.featured && catalogue.categories.find((c) => c.id === p.category_id)?.slug !== "yen") && (
+        <section className="mt-24">
+          <SectionHeading title="Featured" sub="Popular picks from the shop." action={more("/marketplace", "Open the shop")} />
+          <FeaturedGrid categories={catalogue.categories} products={catalogue.products} />
+        </section>
+      )}
 
       <section className="mt-24">
         <SectionHeading
@@ -59,10 +65,12 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="mt-24">
-        <SectionHeading title="What customers say" />
-        <Testimonials items={reviews.data} />
-      </section>
+      {reviews.data.length > 0 && (
+        <section className="mt-24">
+          <SectionHeading title="What customers say" />
+          <Testimonials items={reviews.data} />
+        </section>
+      )}
 
       <div className="mt-24">
         <DiscordCTA />

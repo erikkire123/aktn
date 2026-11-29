@@ -11,6 +11,15 @@ const nextConfig: NextConfig = {
       ...(supabaseHost ? [{ protocol: "https" as const, hostname: supabaseHost }] : []),
     ],
   },
+  async redirects() {
+    return [
+      { source: "/how-to-buy", destination: "/info#how-to-buy", permanent: true },
+      { source: "/payments", destination: "/info#payments", permanent: true },
+      { source: "/rules", destination: "/info#rules", permanent: true },
+      { source: "/sell", destination: "/info#sell", permanent: true },
+      { source: "/shop", destination: "/marketplace", permanent: false },
+    ];
+  },
   experimental: {
     serverActions: { bodySizeLimit: "5mb" },
   },

@@ -9,7 +9,15 @@ import { ConfirmDialog, Dialog } from "../ui/dialog";
 import { Avatar, Badge, EmptyState, Label } from "../ui/primitives";
 import { ImageUpload } from "./image-upload";
 
-export function TeamManager({ staff, discordEnabled }: { staff: StaffMember[]; discordEnabled: boolean }) {
+export function TeamManager({
+  staff,
+  discordEnabled,
+  profiles,
+}: {
+  staff: StaffMember[];
+  discordEnabled: boolean;
+  profiles: Record<string, { avatar: string | null; username: string } | null>;
+}) {
   const [editing, setEditing] = useState<StaffMember | "new" | null>(null);
   const [del, setDel] = useState<StaffMember | null>(null);
   const { run, pending } = useAction();
@@ -19,8 +27,10 @@ export function TeamManager({ staff, discordEnabled }: { staff: StaffMember[]; d
         <Button onClick={() => setEditing("new")}>
           <Plus className="size-4" /> Add team member
         </Button>
-        <p className="text-[12px] text-silver-dim">
-          {discordEnabled ? "Avatars load from Discord automatically when no image is uploaded." : "Discord avatars need DISCORD_BOT_TOKEN — until then, upload an avatar or initials are shown."}
+        <p className={discordEnabled ? "text-[12px] text-emerald-200/80" : "max-w-md text-[12px] text-amber-200/80"}>
+          {discordEnabled
+            ? "Discord connected — avatars and @usernames load from each member's Discord ID. An uploaded avatar overrides it."
+            : "Discord isn't connected, so initials are shown. Add DISCORD_BOT_TOKEN in your hosting environment to load real Discord avatars (see README)."}
         </p>
       </div>
       {staff.length === 0 ? (
@@ -29,7 +39,7 @@ export function TeamManager({ staff, discordEnabled }: { staff: StaffMember[]; d
         <ul className="glass divide-y divide-white/[0.05] rounded-2xl">
           {staff.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-4 px-5 py-3.5">
-              <Avatar src={s.avatar_url} name={s.display_name} size={40} className={s.is_owner ? "ring-1 ring-crimson/60" : ""} />
+              <Avatar src={s.avatar_url ?? profiles[s.id]?.avatar ?? null} name={s.display_name} size={40} className={s.is_owner ? "ring-1 ring-crimson/60" : ""} />
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 font-medium">
                   {s.display_name}
@@ -46,7 +56,9 @@ export function TeamManager({ staff, discordEnabled }: { staff: StaffMember[]; d
                 </p>
                 <p className="text-[12px] text-silver-dim">
                   {s.position}
+                  {profiles[s.id] && <span className="ml-2 text-silver">@{profiles[s.id]!.username}</span>}
                   {s.discord_id && <span className="ml-2 font-mono">{s.discord_id}</span>}
+                  {s.discord_id && discordEnabled && !profiles[s.id] && <span className="ml-2 text-amber-200/80">· Discord user not found</span>}
                 </p>
               </div>
               <Button size="sm" variant="ghost" onClick={() => setEditing(s)} aria-label={`Edit ${s.display_name}`}>

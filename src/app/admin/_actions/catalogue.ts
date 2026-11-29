@@ -17,6 +17,14 @@ const ProductInput = z.object({
   bundle_size: z.coerce.number().int().min(1).max(1_000_000).default(1),
   yen_amount: z.coerce.number().int().min(0).default(0),
   image_url: z.preprocess(empty, z.string().url().nullable()),
+  gamepass_url: z.preprocess(
+    empty,
+    z
+      .string()
+      .trim()
+      .regex(/^https:\/\/(www\.)?roblox\.com\//i, "Gamepass links must start with https://www.roblox.com/")
+      .nullable(),
+  ),
   stock_status: z.enum(["in_stock", "low_stock", "out_of_stock", "unavailable"]),
   featured: z.boolean().default(false),
   sort_order: z.coerce.number().int().default(0),

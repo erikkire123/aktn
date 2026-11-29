@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { deleteOrder, saveOrder, setOrderStatus } from "@/app/admin/_actions/orders";
 import { compactYen, cn, fmt, robux } from "@/lib/format";
+import { parseYen, snapYen, YEN_MIN, yenPrice } from "@/lib/yen";
+import { toast } from "sonner";
 import { calculateOrder, type CalcLine, type DiscountMode } from "@/lib/order-calc";
 import { RANK_STYLE } from "@/lib/ranks";
 import type { Category, Order, OrderItem, OrderStatus, PaymentMethod, Product } from "@/lib/types";
@@ -26,6 +28,7 @@ interface Line {
   key: string;
   product_id: string | null;
   existing_item_id?: string;
+  custom_yen?: number;
   quantity: number;
   // snapshot for existing lines
   snapshot?: { name: string; category: string; unit_price: number; yen: number };
@@ -95,7 +98,14 @@ export function OrderForm({
     return { orders: Math.max(0, orders), spent: Math.max(0, spent) };
   }, [customer, order]);
 
+  const yenScale = useMemo(() => {
+    const yenCat = categories.find((c) => c.slug === "yen");
+    return products.filter((p) => p.category_id === yenCat?.id && p.yen_amount > 0).map((p) => ({ amount: p.yen_amount, price: p.price }));
+  }, [products, categories]);
+  const [customYen, setCustomYen] = useState("");
+
   const calcLines: CalcLine[] = lines.flatMap((l) => {
+    if (l.custom_yen) return [{ product_id: null, product_name: `Custom Yen — ${compactYen(l.custom_yen)}`, category_name: "Yen", unit_price: yenPrice(l.custom_yen, yenScale), quantity: l.quantity, yen_amount: l.custom_yen }];
     if (l.snapshot) return [{ product_id: l.product_id, product_name: l.snapshot.name, category_name: l.snapshot.category, unit_price: l.snapshot.unit_price, quantity: l.quantity, yen_amount: l.snapshot.yen }];
     const p = l.product_id ? pmap.get(l.product_id) : null;
     if (!p) return [];
@@ -126,7 +136,7 @@ export function OrderForm({
           payment_method: payment,
           transaction_at: new Date(when).toISOString(),
           notes,
-          items: lines.map((l) => ({ product_id: l.product_id, existing_item_id: l.existing_item_id, quantity: l.quantity })),
+          items: lines.map((l) => ({ product_id: l.product_id, existing_item_id: l.existing_item_id, custom_yen: l.existing_item_id ? undefined : l.custom_yen, quantity: l.quantity })),
           discount: discountMode === "manual" ? { mode: "manual", percent: manualPct } : discountMode === "keep" && order ? { mode: "keep" } : { mode: "auto" },
         }),
       { refresh: !!order },
@@ -176,8 +186,8 @@ export function OrderForm({
             <ul className="mb-4 divide-y divide-white/[0.05] rounded-xl border border-white/[0.06]">
               {lines.map((l) => {
                 const p = l.product_id ? pmap.get(l.product_id) : null;
-                const name = l.snapshot?.name ?? p?.name ?? "Unknown product";
-                const price = l.snapshot?.unit_price ?? p?.price ?? 0;
+                const name = l.custom_yen ? `Custom Yen — ${compactYen(l.custom_yen)}` : (l.snapshot?.name ?? p?.name ?? "Unknown product");
+                const price = l.custom_yen ? yenPrice(l.custom_yen, yenScale) : (l.snapshot?.unit_price ?? p?.price ?? 0);
                 const priceChanged = l.snapshot && p && p.price !== l.snapshot.unit_price;
                 return (
                   <li key={l.key} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
@@ -186,7 +196,8 @@ export function OrderForm({
                       <p className="tabular text-[12px] text-silver-dim">
                         {robux(price)} each
                         {priceChanged && <span className="ml-1.5 text-amber-200/80">(price at order time — now {robux(p!.price)})</span>}
-                        {l.snapshot && !p && <span className="ml-1.5 text-white/30">(product removed)</span>}
+                        {l.snapshot && !p && !l.snapshot.name.startsWith("Custom Yen") && <span className="ml-1.5 text-white/30">(product removed)</span>}
+                        {l.custom_yen && <span className="ml-1.5 text-white/35">(sliding-scale price)</span>}
                       </p>
                     </div>
                     <input
@@ -224,6 +235,24 @@ export function OrderForm({
               ))}
             </select>
           </div>
+          {yenScale.length > 0 && (
+            <form
+              className="mt-2 flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const n = parseYen(customYen);
+                if (n === null || n < YEN_MIN) return toast.error("Enter a Yen amount like 150k or 1.5m (minimum 1k)");
+                const amt = snapYen(n);
+                setLines((ls) => [...ls, { key: nextKey(), product_id: null, custom_yen: amt, quantity: 1 }]);
+                setCustomYen("");
+              }}
+            >
+              <input value={customYen} onChange={(e) => setCustomYen(e.target.value)} placeholder="Custom Yen amount, e.g. 150k" className="field" aria-label="Custom Yen amount" />
+              <Button type="submit" variant="secondary">
+                Add Yen
+              </Button>
+            </form>
+          )}
         </section>
 
         <section className="glass grid gap-4 rounded-2xl p-5 sm:grid-cols-2">
