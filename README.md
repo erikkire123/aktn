@@ -79,7 +79,16 @@ Customers can log in with Discord using the **Log in** button in the navbar. Thi
 2. Add the bot to your server by opening this link with your app's Client ID filled in: `https://discord.com/oauth2/authorize?client_id=YOUR_CLIENT_ID&scope=bot&permissions=0`. It needs no permissions.
 3. In the dashboard, go to **Discord roles**, tick the 3–4 customer roles, and save.
 
-Roles show on the customer's profile and on their page in the dashboard, in the roles' own colours. Changes made in Discord show up within about 5 minutes.
+Roles show on the customer's profile and on their page in the dashboard, in the roles' own colours. Profile pages fetch roles fresh, and other pages are at most about 20 seconds behind.
+
+**Roles give discounts too.** A role named exactly **Customer**, **Returning Customer**, **Loyal Customer** or **VIP Customer** (capital letters don't matter) gives that rank's discount, even if the customer has no orders on the site yet. If someone qualifies through both their orders and a role, the higher discount wins. This applies everywhere: shop prices for logged-in customers, the copied order, and the order editor's automatic discount, which the server checks again when saving. The **Discord roles** page marks which roles give a discount.
+
+### Public profiles
+
+Every customer has a public profile at `/u/<name>`, where the name is either their **Roblox username** or their **Discord username**, with or without `@`. For example: `aktnstore.vercel.app/u/KaitoRX`. It shows their Discord avatar and name, the roles you've chosen, their rank, their totals, their leaderboard position and their completed orders, but never notes, payment details or Discord IDs. Leaderboard names link to profiles.
+
+- **Hide from leaderboard** on a customer also hides their public profile.
+- A customer's Discord username updates automatically when they log in, so `/u/<discord name>` keeps working after they rename.
 
 ### Orders, ranks and discounts
 

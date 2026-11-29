@@ -59,3 +59,18 @@ export const RANK_STYLE: Record<RankId, string> = {
   loyal: "text-amber-200 border-amber-300/20 bg-amber-300/[0.06]",
   vip: "text-red-200 border-red-400/30 bg-red-500/[0.10]",
 };
+
+/**
+ * Discord roles named exactly like a rank ("Customer", "Returning Customer",
+ * "Loyal Customer", "VIP Customer" — case-insensitive) grant that rank.
+ */
+export function rankFromRoleNames(names: string[]): Rank | null {
+  const set = new Set(names.map((n) => n.trim().toLowerCase()));
+  for (let i = RANKS.length - 1; i >= 0; i--) if (set.has(RANKS[i].name.toLowerCase())) return RANKS[i];
+  return null;
+}
+
+/** Whichever rank gives the bigger discount. */
+export function bestRank(...ranks: (Rank | null | undefined)[]): Rank {
+  return ranks.reduce<Rank>((best, r) => (r && r.discount > best.discount ? r : best), NO_RANK);
+}

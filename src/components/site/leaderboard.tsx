@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Trophy } from "lucide-react";
 import type { LeaderboardEntry } from "@/lib/data/public";
 import { cn, fmt, robux } from "@/lib/format";
@@ -22,10 +23,11 @@ export function Podium({ rows }: { rows: LeaderboardEntry[] }) {
         const rank = rankFor(r.completed_orders, r.total_spent);
         const first = r.rank_position === 1;
         return (
-          <div
+          <Link
+            href={`/u/${encodeURIComponent(r.roblox_username)}`}
             key={r.roblox_username}
             className={cn(
-              "glass relative overflow-hidden rounded-3xl bg-gradient-to-b to-transparent p-6 text-center",
+              "glass relative block overflow-hidden rounded-3xl bg-gradient-to-b to-transparent p-6 text-center transition-transform duration-500 ease-[var(--ease-apple)] hover:-translate-y-0.5",
               p.tint,
               p.glow,
               top.length === 3 && desktopOrder[r.rank_position - 1],
@@ -41,7 +43,7 @@ export function Podium({ rows }: { rows: LeaderboardEntry[] }) {
             <p className="tabular text-[12px] text-silver-dim">
               {fmt(r.completed_orders)} order{r.completed_orders === 1 ? "" : "s"}
             </p>
-          </div>
+          </Link>
         );
       })}
     </div>
@@ -70,13 +72,13 @@ export function LeaderboardTable({ rows, start = 0, compact }: { rows: Leaderboa
             const rank = rankFor(r.completed_orders, r.total_spent);
             const podium = r.rank_position <= 3;
             return (
-              <tr key={r.roblox_username} className="transition-colors hover:bg-white/[0.02]">
+              <tr key={r.roblox_username} className="relative transition-colors hover:bg-white/[0.03]">
                 <td className={cn("tabular py-3 pl-5 font-semibold", r.rank_position === 1 ? "text-crimson-bright" : podium ? "text-paper" : "text-silver-dim")}>{r.rank_position}</td>
                 <td className="py-3">
-                  <div className="flex items-center gap-3">
+                  <Link href={`/u/${encodeURIComponent(r.roblox_username)}`} className="flex items-center gap-3 after:absolute after:inset-0">
                     <Avatar src={r.avatar} name={r.roblox_username} size={30} className={podium ? "ring-1 ring-crimson/40" : ""} />
                     <span className="truncate font-medium">{r.roblox_username}</span>
-                  </div>
+                  </Link>
                 </td>
                 {!compact && (
                   <td className="hidden py-3 sm:table-cell">

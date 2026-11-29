@@ -3,6 +3,7 @@ import { useState } from "react";
 import { saveCustomerRoles } from "@/app/admin/_actions/settings";
 import type { DiscordRole } from "@/lib/discord";
 import { cn } from "@/lib/format";
+import { rankFromRoleNames } from "@/lib/ranks";
 import { useAction } from "@/lib/use-action";
 import { Button } from "../ui/button";
 
@@ -24,6 +25,7 @@ export function RolePicker({ roles, selected }: { roles: DiscordRole[]; selected
                 <span className="size-2.5 shrink-0 rounded-full" style={{ background: r.color ?? "#80838e" }} />
                 <span className="min-w-0 flex-1 truncate text-[13.5px]">{r.name}</span>
                 {r.managed && <span className="text-[11px] text-silver-dim">bot</span>}
+                {rankFromRoleNames([r.name]) && <span className="tabular rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] text-silver">{rankFromRoleNames([r.name])!.discount}% off</span>}
               </label>
             </li>
           );

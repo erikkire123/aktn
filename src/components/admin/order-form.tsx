@@ -1,8 +1,9 @@
 "use client";
 import { Check, ChevronsUpDown, Plus, Trash2, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
-import { deleteOrder, saveOrder, setOrderStatus } from "@/app/admin/_actions/orders";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { customerRoleRank, deleteOrder, saveOrder, setOrderStatus } from "@/app/admin/_actions/orders";
+import { RANKS } from "@/lib/ranks";
 import { compactYen, cn, fmt, robux } from "@/lib/format";
 import { parseYen, snapYen, YEN_MIN, yenPrice } from "@/lib/yen";
 import { toast } from "sonner";
@@ -120,8 +121,20 @@ export function OrderForm({
 
   const discount: DiscountMode =
     discountMode === "manual" ? { mode: "manual", percent: manualPct } : discountMode === "keep" && order ? { mode: "keep", percent: Number(order.discount_percent), source: order.discount_source } : { mode: "auto" };
-  const calc = calculateOrder(calcLines, payment, history, discount);
-  const autoCalc = calculateOrder(calcLines, payment, history, { mode: "auto" });
+  // Rank from the customer's Discord roles (e.g. a "VIP Customer" role) — the higher rank wins.
+  const [roleRankId, setRoleRankId] = useState<string | null>(null);
+  useEffect(() => {
+    setRoleRankId(null);
+    if (!customerId) return;
+    let live = true;
+    customerRoleRank(customerId).then((r) => live && r.ok && setRoleRankId(r.data?.id ?? null));
+    return () => {
+      live = false;
+    };
+  }, [customerId]);
+  const roleRank = RANKS.find((r) => r.id === roleRankId) ?? null;
+  const calc = calculateOrder(calcLines, payment, history, discount, roleRank);
+  const autoCalc = calculateOrder(calcLines, payment, history, { mode: "auto" }, roleRank);
 
   const addLine = (productId: string) => {
     if (!productId) return;
@@ -182,6 +195,7 @@ export function OrderForm({
             <p className="tabular mt-3 flex flex-wrap items-center gap-2 text-[12.5px] text-silver-dim">
               <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", RANK_STYLE[calc.rank.id])}>{calc.rank.name}</span>
               {history.orders} prior completed order{history.orders === 1 ? "" : "s"} · {robux(history.spent)} spent · rank discount {calc.rank.discount}%
+              {roleRank && <span className="text-silver"> · Discord role: {roleRank.name}</span>}
             </p>
           )}
         </section>

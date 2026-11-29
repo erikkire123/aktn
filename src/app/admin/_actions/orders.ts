@@ -6,6 +6,7 @@ import { logActivity } from "@/lib/audit";
 import { requireAction, type AdminSession } from "@/lib/auth";
 import { calculateOrder, type CalcLine, type DiscountMode } from "@/lib/order-calc";
 import { rankFor } from "@/lib/ranks";
+import { discordRank } from "@/lib/viewer";
 import { createServiceClient } from "@/lib/supabase/admin";
 import type { Order, OrderItem, OrderStatus } from "@/lib/types";
 import { compactYen } from "@/lib/format";
@@ -124,7 +125,9 @@ export async function saveOrder(raw: OrderInput) {
     else discount = { mode: "auto" };
 
     const history = await customerHistory(input.customer_id, input.id);
-    const calc = calculateOrder(lines, input.payment_method, history, discount);
+    const { data: cust } = await db.from("customers").select("discord_id").eq("id", input.customer_id).single();
+    const roleRank = discount.mode === "auto" ? await discordRank(cust?.discord_id ?? null, true) : null;
+    const calc = calculateOrder(lines, input.payment_method, history, discount, roleRank);
 
     const payload = {
       customer_id: input.customer_id,
@@ -217,5 +220,16 @@ export async function previewHistory(customerId: string, excludeOrderId?: string
     await requireAction("orders.manage");
     uuid.parse(customerId);
     return { ok: true, data: await customerHistory(customerId, excludeOrderId) };
+  });
+}
+
+/** Rank granted by the customer's Discord roles (for the order form preview). */
+export async function customerRoleRank(customerId: string) {
+  return action<{ id: string; name: string; discount: number } | null>(async () => {
+    await requireAction("orders.manage");
+    uuid.parse(customerId);
+    const { data } = await createServiceClient().from("customers").select("discord_id").eq("id", customerId).maybeSingle();
+    const r = await discordRank(data?.discord_id ?? null, true);
+    return { ok: true, data: r ? { id: r.id, name: r.name, discount: r.discount } : null };
   });
 }

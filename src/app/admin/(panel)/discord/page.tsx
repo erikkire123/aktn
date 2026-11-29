@@ -28,7 +28,11 @@ export default async function DiscordSettingsPage() {
       ) : (
         <Panel>
           <RolePicker roles={roles} selected={selected} />
-          <p className="mt-4 text-[12px] text-silver-dim">Roles update within about 5 minutes of changing them in Discord.</p>
+          <p className="mt-4 text-[12px] leading-relaxed text-silver-dim">
+            Roles named exactly <span className="text-silver">Customer</span>, <span className="text-silver">Returning Customer</span>, <span className="text-silver">Loyal Customer</span> or{" "}
+            <span className="text-silver">VIP Customer</span> also give that rank&apos;s discount, even before the customer has orders on the site. If someone qualifies both ways, the higher discount
+            wins. Profiles show role changes straight away.
+          </p>
         </Panel>
       )}
     </>

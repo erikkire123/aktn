@@ -1,5 +1,5 @@
 import { applyDiscount, stackDiscounts } from "./pricing";
-import { rankFor } from "./ranks";
+import { bestRank, rankFor, type Rank } from "./ranks";
 import type { PaymentMethod } from "./types";
 
 export interface CalcLine {
@@ -21,11 +21,18 @@ export type DiscountMode = { mode: "auto" } | { mode: "keep"; percent: number; s
  * discount reflects the rank they held when placing it.
  * Automatic mode stacks Plus (30%) with the rank discount — see lib/pricing.ts.
  */
-export function calculateOrder(lines: CalcLine[], payment: PaymentMethod, history: { orders: number; spent: number }, discount: DiscountMode) {
+export function calculateOrder(
+  lines: CalcLine[],
+  payment: PaymentMethod,
+  history: { orders: number; spent: number },
+  discount: DiscountMode,
+  /** rank granted by the customer's Discord roles, if any — the higher rank wins */
+  roleRank?: Rank | null,
+) {
   const priced = lines.map((l) => ({ ...l, line_total: l.unit_price * l.quantity }));
   const subtotal = priced.reduce((s, l) => s + l.line_total, 0);
   const yen_total = priced.reduce((s, l) => s + l.yen_amount * l.quantity, 0);
-  const rank = rankFor(history.orders, history.spent);
+  const rank = bestRank(rankFor(history.orders, history.spent), roleRank);
 
   let percent: number, source: string, amount: number, total: number;
   if (discount.mode === "auto") {

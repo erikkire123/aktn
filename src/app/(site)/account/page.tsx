@@ -11,7 +11,7 @@ import { compactYen, date, fmt, robux } from "@/lib/format";
 import { rankProgress, RANK_STYLE } from "@/lib/ranks";
 import { createServiceClient } from "@/lib/supabase/admin";
 import type { Order, OrderItem, OrderStatus } from "@/lib/types";
-import { getViewer, viewerRoles } from "@/lib/viewer";
+import { filterShownRoles, getViewer } from "@/lib/viewer";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false } };
@@ -24,7 +24,7 @@ const STATUS: Record<OrderStatus, { label: string; cls: string }> = {
 };
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const viewer = await getViewer();
+  const viewer = await getViewer(true);
   const { error } = await searchParams;
 
   if (!viewer) {
@@ -43,7 +43,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
   const c = viewer.customer;
   const [roles, orders] = await Promise.all([
-    viewerRoles(viewer.discordId),
+    filterShownRoles(viewer.allRoles),
     c
       ? createServiceClient()
           .from("orders")
@@ -55,6 +55,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       : Promise.resolve([]),
   ]);
   const prog = c ? rankProgress(c.completed_orders, Number(c.total_spent)) : null;
+  const rank = viewer.rank;
+  const fromDiscord = viewer.rankSource === "discord";
+  const publicHandle = c?.roblox_username ?? null;
 
   return (
     <>
@@ -87,12 +90,36 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </div>
       </section>
 
+      {rank && rank.discount > 0 && (
+        <section className="glass mt-4 rounded-2xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[13px] text-silver-dim">Your discount</p>
+            <span className={`rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${RANK_STYLE[rank.id]}`}>{rank.name}</span>
+          </div>
+          <p className="tabular display mt-3 text-[40px] font-semibold leading-none">
+            {rank.discount}% <span className="font-sans text-[15px] font-medium tracking-normal text-silver-dim">off every order — stacks with Plus</span>
+          </p>
+          {fromDiscord ? (
+            <p className="mt-3 text-[13px] text-silver">From your {rank.name} role in the Discord server.</p>
+          ) : (
+            prog && (
+              <>
+                <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/[0.06]">
+                  <div className="h-full rounded-full bg-gradient-to-r from-crimson-deep to-crimson" style={{ width: `${Math.round(prog.progress * 100)}%` }} />
+                </div>
+                <p className="mt-2 text-[13px] text-silver">{prog.next ? `${prog.hint} (${prog.next.discount}% off)` : "You've reached the top rank. Thank you!"}</p>
+              </>
+            )
+          )}
+        </section>
+      )}
+
       {!c ? (
         <EmptyState
           className="mt-4"
           icon={<Receipt className="size-6" />}
           title="No orders linked yet"
-          body="Your orders appear here once staff record your first purchase. Make sure staff have your Discord account in your ticket."
+          body="Your orders show up here once staff record your first purchase. Make sure they have your Discord account in your ticket."
           action={
             <a href={DISCORD.primary} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "sm")}>
               Open a ticket
@@ -101,72 +128,70 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         />
       ) : (
         <>
-          <div className="mt-4 grid gap-3 md:grid-cols-[1.2fr_1fr]">
-            <section className="glass rounded-2xl p-5">
-              <div className="flex items-center justify-between">
-                <p className="text-[13px] text-silver-dim">Rank</p>
-                <span className={`rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${RANK_STYLE[prog!.current.id]}`}>{prog!.current.name}</span>
+          <section className="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.06]">
+            {[
+              { k: "Spent", v: robux(c.total_spent) },
+              { k: "Orders", v: fmt(c.completed_orders) },
+              { k: "Yen", v: compactYen(c.total_yen) },
+            ].map((x) => (
+              <div key={x.k} className="flex flex-col justify-center bg-[#0b0506]/95 p-4 text-center">
+                <p className="tabular display whitespace-nowrap text-[18px] font-semibold leading-none sm:text-[22px]">{x.v}</p>
+                <p className="mt-2 text-[12px] text-silver-dim">{x.k}</p>
               </div>
-              <p className="tabular display mt-3 text-[40px] font-semibold leading-none">
-                {prog!.current.discount}% <span className="font-sans text-[15px] font-medium tracking-normal text-silver-dim">off every order</span>
-              </p>
-              <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/[0.06]">
-                <div className="h-full rounded-full bg-gradient-to-r from-crimson-deep to-crimson" style={{ width: `${Math.round(prog!.progress * 100)}%` }} />
-              </div>
-              <p className="mt-2 text-[13px] text-silver">{prog!.next ? `${prog!.hint} (${prog!.next.discount}% off)` : "You've reached the top rank. Thank you!"}</p>
-            </section>
-            <section className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.06]">
-              {[
-                { k: "Spent", v: robux(c.total_spent) },
-                { k: "Orders", v: fmt(c.completed_orders) },
-                { k: "Yen", v: compactYen(c.total_yen) },
-              ].map((s) => (
-                <div key={s.k} className="flex flex-col justify-center bg-[#0b0506]/95 p-4 text-center">
-                  <p className="tabular display whitespace-nowrap text-[18px] font-semibold leading-none sm:text-[22px]">{s.v}</p>
-                  <p className="mt-2 text-[12px] text-silver-dim">{s.k}</p>
-                </div>
-              ))}
-            </section>
-          </div>
+            ))}
+          </section>
 
           <section className="mt-10">
-            <h2 className="display mb-4 text-[24px] font-semibold">Your orders</h2>
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+              <h2 className="display text-[24px] font-semibold">Your orders</h2>
+              {publicHandle && !c.hide_from_leaderboard && (
+                <Link href={`/u/${encodeURIComponent(publicHandle)}`} className="text-[13px] text-silver-dim hover:text-paper">
+                  View public profile
+                </Link>
+              )}
+            </div>
             {orders.length === 0 ? (
               <EmptyState title="No orders yet" />
             ) : (
-              <ul className="space-y-2.5">
-                {orders.map((o) => (
-                  <li key={o.id} className="glass rounded-2xl p-4 sm:p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="flex items-center gap-2 text-[14px] font-semibold">
-                          <span className="tabular">#{o.order_number}</span>
-                          <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${STATUS[o.status].cls}`}>{STATUS[o.status].label}</span>
-                        </p>
-                        <p className="mt-0.5 text-[12.5px] text-silver-dim">
-                          {date(o.transaction_at)} · {o.payment_method === "plus" ? "Plus" : o.payment_method === "gamepass" ? "Gamepass" : "Other"}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="tabular text-[17px] font-semibold">{robux(o.total)}</p>
-                        {o.discount_amount > 0 && <p className="tabular text-[11.5px] text-silver-dim">saved {robux(o.discount_amount)}</p>}
-                      </div>
-                    </div>
-                    <ul className="mt-3 flex flex-wrap gap-1.5">
-                      {o.items.map((i) => (
-                        <li key={i.id} className="tabular rounded-lg border border-white/[0.06] bg-white/[0.025] px-2 py-1 text-[12px] text-silver">
-                          {i.product_name}
-                          {i.quantity > 1 && <span className="text-silver-dim"> × {i.quantity}</span>}
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
+              <OrderList orders={orders} />
             )}
           </section>
         </>
       )}
     </>
+  );
+}
+
+function OrderList({ orders }: { orders: (Order & { items: OrderItem[] })[] }) {
+  return (
+    <ul className="space-y-2.5">
+      {orders.map((o) => (
+        <li key={o.id} className="glass rounded-2xl p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-[14px] font-semibold">
+                <span className="tabular">#{o.order_number}</span>
+                <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${STATUS[o.status].cls}`}>{STATUS[o.status].label}</span>
+              </p>
+              <p className="mt-0.5 text-[12.5px] text-silver-dim">
+                {date(o.transaction_at)} · {o.payment_method === "plus" ? "Plus" : o.payment_method === "gamepass" ? "Gamepass" : "Other"}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="tabular text-[17px] font-semibold">{robux(o.total)}</p>
+              {o.discount_amount > 0 && <p className="tabular text-[11.5px] text-silver-dim">saved {robux(o.discount_amount)}</p>}
+            </div>
+          </div>
+          <ul className="mt-3 flex flex-wrap gap-1.5">
+            {o.items.map((i) => (
+              <li key={i.id} className="tabular rounded-lg border border-white/[0.06] bg-white/[0.025] px-2 py-1 text-[12px] text-silver">
+                {i.product_name}
+                {i.quantity > 1 && <span className="text-silver-dim"> × {i.quantity}</span>}
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
   );
 }
