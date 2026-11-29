@@ -149,7 +149,7 @@ export function ProductDialog({ group, onClose }: { group: ProductGroup | null; 
             <PriceBreakdown subtotal={tier.price * qty} method={slip.method} compact />
             <p className="mt-3 text-[11.5px] leading-relaxed text-silver-dim">
               {slip.method === "gamepass"
-                ? `Gamepass prices include Roblox's 30% tax. A trusted middleman handles every Gamepass deal${tier.gamepass_url ? " — only buy the gamepass after staff confirm your order" : ""}.`
+                ? `Gamepass prices include Roblox's 30% tax.${tier.gamepass_url ? " Only buy the gamepass after staff confirm your order." : ""}`
                 : "Plus transfers skip Roblox's 30% tax, so you pay 30% less. Mention Plus in your ticket."}
             </p>
           </div>

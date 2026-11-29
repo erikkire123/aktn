@@ -1,7 +1,7 @@
 export const NAV = [
   { href: "/marketplace", label: "Shop" },
   { href: "/rewards", label: "Rewards" },
-  { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/community", label: "Community" },
   { href: "/team", label: "Team" },
   { href: "/info", label: "Info" },
 ];

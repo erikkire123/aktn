@@ -13,7 +13,7 @@ import { discountAmount, PLUS_DISCOUNT } from "@/lib/pricing";
 
 
 const RULES = [
-  { title: "No going first", points: ["AKTN STORE does not go first when buying or selling items.", "The buyer or seller must send their payment or item first.", "No exceptions unless a trusted middleman is agreed upon."] },
+  { title: "No going first", points: ["AKTN STORE does not go first when buying or selling items.", "The buyer or seller must send their payment or item first."] },
   { title: "Payment methods & discounts", points: ["All listed prices include the 30% Gamepass surcharge.", "Payments through Roblox Plus receive a 30% discount, because Plus transfers skip Roblox's 30% tax.", "Agree on the payment method and final price before purchasing."] },
   { title: "Payment confirmation", points: ["Payment is always confirmed as received before the item is delivered.", "Screenshots alone do not count as proof of payment."] },
   { title: "No refunds", points: ["All completed trades and purchases are final unless an issue is caused by AKTN STORE."] },
@@ -24,7 +24,6 @@ const NOTICES = [
   "Always confirm your payment method before completing a purchase.",
   "Never send payment before receiving official instructions in your purchase ticket.",
   "Payments are verified before Yen, crates or items are delivered.",
-  "Middlemen are used for all Gamepass transactions.",
 ];
 
 export default function InfoPage() {
@@ -56,7 +55,7 @@ export default function InfoPage() {
 
         <Section id="payments" title="Payments" sub="Two ways to pay in Robux. Agree on the method and final price in your ticket before paying.">
           <div className="grid gap-3 md:grid-cols-2">
-            <Method icon={<RobuxIcon className="size-7 text-silver" />} title="Robux via Gamepass" points={["Accepted payment method.", "Listed prices already include the 30% Roblox transaction fee.", "Every Gamepass transaction uses a trusted middleman for extra security."]} />
+            <Method icon={<RobuxIcon className="size-7 text-silver" />} title="Robux via Gamepass" points={["Accepted payment method.", "Listed prices already include the 30% Roblox transaction fee."]} />
             <Method
               highlight="30% off"
               icon={<BadgePercent className="size-7 text-silver" />}

@@ -346,7 +346,7 @@ export function OrderForm({
           </div>
           <div className="sm:col-span-2">
             <Label htmlFor="o-notes" hint="staff only">Internal notes</Label>
-            <textarea id="o-notes" rows={3} className="field resize-y" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ticket link, middleman, delivery details…" />
+            <textarea id="o-notes" rows={3} className="field resize-y" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ticket link, delivery details…" />
           </div>
         </section>
       </div>

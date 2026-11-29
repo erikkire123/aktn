@@ -84,6 +84,17 @@ Roles show on the customer's profile and on their page in the dashboard, in the 
 
 **Roles give discounts too.** A role named exactly **Customer**, **Returning Customer**, **Loyal Customer** or **VIP Customer** (capital letters don't matter) gives that rank's discount, even if the customer has no orders on the site yet. If someone qualifies through both their orders and a role, the higher discount wins. This applies everywhere: shop prices for logged-in customers, the copied order, and the order editor's automatic discount, which the server checks again when saving. The **Discord roles** page marks which roles give a discount.
 
+### Community
+
+`/community` is for browsing even if you're not buying. It has:
+- profile search by Discord or Roblox username;
+- a live feed of recent purchases: who bought what, with no prices, and orders with an unknown date listed last;
+- top spenders;
+- customer counts per rank;
+- a wall of VIP customers.
+
+Hidden customers never appear. The home page shows a short version too.
+
 ### Public profiles
 
 Every customer, and **every member of your Discord server**, has a public profile at `/u/<name>`. The name can be a **Roblox username**, **Discord username**, **display name** or **server nickname**, with or without `@`. For example: `aktnstore.vercel.app/u/KaitoRX`.
@@ -94,7 +105,10 @@ Server members who aren't customers yet get a profile with their Discord avatar,
 
 Customer profiles show their Discord avatar and name, the roles you've chosen, their rank, their totals, their leaderboard position and their completed orders, but never notes, payment details or Discord IDs. Leaderboard names link to profiles.
 
-- **Hide from leaderboard** on a customer also hides their public profile.
+- **Hide from leaderboard** on a customer also hides their public profile from everyone except themselves.
+- **Your profile is your public page.** Logging in, or tapping your avatar, opens `/u/<your Discord username>`. When it's you, the page also shows log out, the dashboard button for staff, your progress to the next rank, and your pending orders. Only you see those.
+- **Badges** come from real data: Staff, #1 / Top 3 / Top 10 Spender, Yen Collector (1m+), Yen Whale (10m+), Crate Opener (100+), Crate Hoarder (1,000+), Collector (owns an exclusive item) and Regular (10+ orders).
+- Each profile has a **Copy link** button for sharing.
 
 ### Order dates
 

@@ -136,7 +136,7 @@ function StaffDialog({ member, onClose }: { member: StaffMember | "new" | null; 
         </div>
         <div>
           <Label htmlFor="s-pos">Position</Label>
-          <input id="s-pos" required className="field" value={String(f.position)} onChange={(e) => set("position", e.target.value)} placeholder="Staff, Moderator, Middleman…" />
+          <input id="s-pos" required className="field" value={String(f.position)} onChange={(e) => set("position", e.target.value)} placeholder="Staff, Moderator…" />
         </div>
         <div>
           <Label htmlFor="s-did">Discord ID</Label>

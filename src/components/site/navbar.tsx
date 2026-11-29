@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
-import { Gift, House, Info, Store, Trophy } from "lucide-react";
+import { Gift, House, Info, Store, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -39,7 +39,7 @@ export function Navbar() {
         </Link>
         <ul className="hidden flex-1 items-center justify-center gap-0.5 md:flex">
           {NAV.map((n) => {
-            const active = path.startsWith(n.href);
+            const active = path.startsWith(n.href) || (n.href === "/community" && (path.startsWith("/u/") || path.startsWith("/leaderboard")));
             return (
               <li key={n.href}>
                 <Link
@@ -69,8 +69,8 @@ export function Navbar() {
 const TABS = [
   { href: "/", label: "Home", icon: House },
   { href: "/marketplace", label: "Shop", icon: Store },
+  { href: "/community", label: "Community", icon: Users },
   { href: "/rewards", label: "Rewards", icon: Gift },
-  { href: "/leaderboard", label: "Top", icon: Trophy },
   { href: "/info", label: "Info", icon: Info },
 ];
 
@@ -81,7 +81,7 @@ export function TabBar() {
     <nav className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(10px,env(safe-area-inset-bottom))] md:hidden" aria-label="Sections">
       <ul className="glass-strong mx-auto flex max-w-md items-stretch justify-between rounded-[22px] px-1.5 py-1.5">
         {TABS.map((t) => {
-          const active = t.href === "/" ? path === "/" : path.startsWith(t.href);
+          const active = t.href === "/" ? path === "/" : path.startsWith(t.href) || (t.href === "/community" && (path.startsWith("/u/") || path.startsWith("/leaderboard")));
           return (
             <li key={t.href} className="flex-1">
               <Link href={t.href} className={cn("relative flex flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[10.5px] font-medium transition-colors", active ? "text-paper" : "text-silver-dim")} aria-current={active ? "page" : undefined}>
@@ -104,7 +104,7 @@ function AccountButton() {
   if (me === null) return <span className="size-9" aria-hidden />;
   if (me.signedIn)
     return (
-      <Link href="/account" className="rounded-full p-0.5 transition hover:ring-2 hover:ring-white/15" aria-label="Your profile" title={me.name}>
+      <Link href={me.username ? `/u/${encodeURIComponent(me.username)}` : "/account"} className="rounded-full p-0.5 transition hover:ring-2 hover:ring-white/15" aria-label="Your profile" title={me.name}>
         <Avatar src={me.avatarUrl} name={me.name} size={32} />
       </Link>
     );
