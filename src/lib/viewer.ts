@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { discordIdOf, displayNameOf, getSessionState } from "./auth";
 import { fetchGuildMember, type DiscordRole } from "./discord";
@@ -86,11 +87,16 @@ export async function discordRank(discordId: string | null, fresh = false) {
   return member ? rankFromRoleNames(member.roles.map((r) => r.name)) : null;
 }
 
-export async function getShownRoleIds(): Promise<string[]> {
-  try {
-    const { data } = await createServiceClient().from("store_settings").select("value").eq("key", "customer_roles").maybeSingle();
-    return Array.isArray(data?.value) ? (data!.value as string[]) : [];
-  } catch {
-    return [];
-  }
-}
+/** Role IDs picked in the dashboard — cached (tag "settings"), cleared when saved. */
+export const getShownRoleIds = unstable_cache(
+  async (): Promise<string[]> => {
+    try {
+      const { data } = await createServiceClient().from("store_settings").select("value").eq("key", "customer_roles").maybeSingle();
+      return Array.isArray(data?.value) ? (data!.value as string[]) : [];
+    } catch {
+      return [];
+    }
+  },
+  ["shown-role-ids"],
+  { revalidate: 300, tags: ["settings"] },
+);

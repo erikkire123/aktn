@@ -88,6 +88,7 @@ Roles show on the customer's profile and on their page in the dashboard, in the 
 
 `/community` is for browsing even if you're not buying. It has:
 - profile search by Discord or Roblox username;
+- a **Members** list of everyone in the server who has one of the customer roles you picked under **Discord roles** (everyone, if none are picked), with role filters. This needs **Server Members Intent** turned on, and is cached for about 2 minutes;
 - a live feed of recent purchases: who bought what, with no prices, and orders with an unknown date listed last;
 - top spenders;
 - customer counts per rank;
@@ -107,7 +108,10 @@ Customer profiles show their Discord avatar and name, the roles you've chosen, t
 
 - **Hide from leaderboard** on a customer also hides their public profile from everyone except themselves.
 - **Your profile is your public page.** Logging in, or tapping your avatar, opens `/u/<your Discord username>`. When it's you, the page also shows log out, the dashboard button for staff, your progress to the next rank, and your pending orders. Only you see those.
-- **Badges** come from real data: Staff, #1 / Top 3 / Top 10 Spender, Yen Collector (1m+), Yen Whale (10m+), Crate Opener (100+), Crate Hoarder (1,000+), Collector (owns an exclusive item) and Regular (10+ orders).
+- **Owner / Staff label:** anyone on the Team page, matched by Discord ID, gets an **Owner** or **Staff** label (their position) next to their name. Everyone else gets no label.
+- **Extra info:** when they joined the server, their last purchase, and how long they've been on Discord.
+- **Speed:** profile data is cached for 30 seconds and cleared straight away when staff change anything, and a loading skeleton shows instantly.
+- **Badges** come from real data: #1 / Top 3 / Top 10 Spender, Yen Collector (1m+), Yen Whale (10m+), Crate Opener (100+), Crate Hoarder (1,000+), Collector (owns an exclusive item) and Regular (10+ orders).
 - Each profile has a **Copy link** button for sharing.
 
 ### Order dates

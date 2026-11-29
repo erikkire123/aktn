@@ -65,3 +65,33 @@ export async function customersByRank(): Promise<{ members: MemberCard[]; counts
     return { members: [], counts };
   }
 }
+
+export interface CommunityMember {
+  username: string;
+  name: string;
+  avatar: string;
+  roles: { id: string; name: string; color: string | null }[];
+}
+
+/**
+ * Server members to show on the Community page: everyone with one of the
+ * customer roles picked in the dashboard (or all members if none are picked).
+ */
+export async function communityMembers(): Promise<{ members: CommunityMember[]; filtered: boolean; roles: { id: string; name: string; color: string | null }[] }> {
+  const [{ listGuildMembers }, { getShownRoleIds }] = await Promise.all([import("../discord"), import("../viewer")]);
+  const [all, shown] = await Promise.all([listGuildMembers().catch(() => []), getShownRoleIds()]);
+  const filtered = shown.length > 0;
+  const members = all
+    .map((m) => ({
+      username: m.username,
+      name: m.nick ?? m.displayName ?? m.username,
+      avatar: m.avatarUrl,
+      roles: m.roles.filter((r) => !filtered || shown.includes(r.id)).map((r) => ({ id: r.id, name: r.name, color: r.color })),
+    }))
+    .filter((m) => !filtered || m.roles.length > 0)
+    .sort((a, b) => b.roles.length - a.roles.length || a.name.localeCompare(b.name))
+    .slice(0, 2000);
+  const roleMap = new Map<string, { id: string; name: string; color: string | null }>();
+  members.forEach((m) => m.roles.forEach((r) => roleMap.set(r.id, r)));
+  return { members, filtered, roles: [...roleMap.values()] };
+}

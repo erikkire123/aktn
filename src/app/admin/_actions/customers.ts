@@ -1,4 +1,5 @@
 "use server";
+import { refreshPublic } from "@/lib/refresh";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { action } from "@/lib/action";
@@ -55,7 +56,7 @@ export async function updateCustomer(id: string, raw: Partial<CustomerInput>) {
           ? "customer.notes_updated"
           : "customer.updated";
     await logActivity(admin, { action, entityType: "customer", entityId: id, entityLabel: input.roblox_username ?? before.roblox_username, before: d.before, after: d.after });
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: "Customer saved" };
   });
 }
@@ -72,7 +73,7 @@ export async function deleteCustomer(id: string) {
     const { error } = await db.from("customers").delete().eq("id", id);
     if (error) throw new Error(error.message);
     await logActivity(admin, { action: "customer.deleted", entityType: "customer", entityId: id, entityLabel: before.roblox_username, before });
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: `${before.roblox_username} deleted` };
   });
 }

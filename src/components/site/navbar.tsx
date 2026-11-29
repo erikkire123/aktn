@@ -104,7 +104,7 @@ function AccountButton() {
   if (me === null) return <span className="size-9" aria-hidden />;
   if (me.signedIn)
     return (
-      <Link href={me.username ? `/u/${encodeURIComponent(me.username)}` : "/account"} className="rounded-full p-0.5 transition hover:ring-2 hover:ring-white/15" aria-label="Your profile" title={me.name}>
+      <Link href={me.username ? `/u/${encodeURIComponent(me.username)}` : "/account"} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full transition hover:bg-white/[0.06] hover:ring-2 hover:ring-white/20" aria-label="Your profile" title={me.name}>
         <Avatar src={me.avatarUrl} name={me.name} size={32} />
       </Link>
     );

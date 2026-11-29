@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { refreshPublic } from "@/lib/refresh";
 import { z } from "zod";
 import { action } from "@/lib/action";
 import { logActivity } from "@/lib/audit";
@@ -167,7 +167,7 @@ export async function saveOrder(raw: OrderInput) {
     await logRankChange(admin, input.customer_id, rankBefore);
     if (beforeHistory && existing) await logRankChange(admin, existing.customer_id, beforeHistory);
 
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, data: { id, order_number: saved?.order_number ?? 0 }, message: existing ? `Order ${label} saved` : `Order ${label} created` };
   });
 }
@@ -187,7 +187,7 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
     const name = (o as unknown as { customer: { roblox_username: string } | null }).customer?.roblox_username;
     await logActivity(admin, { action: `order.${status}`, entityType: "order", entityId: id, entityLabel: `#${o.order_number} · ${name}`, before: { status: o.status }, after: { status } });
     await logRankChange(admin, o.customer_id, before);
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: `Order #${o.order_number} marked ${status}` };
   });
 }
@@ -210,7 +210,7 @@ export async function deleteOrder(id: string) {
       before: { ...summary(o, o.items), customer: o.customer?.roblox_username, notes: o.notes },
     });
     await logRankChange(admin, o.customer_id, before);
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: `Order #${o.order_number} deleted` };
   });
 }

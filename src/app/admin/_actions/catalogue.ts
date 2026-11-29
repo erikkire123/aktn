@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { refreshPublic } from "@/lib/refresh";
 import { z } from "zod";
 import { action } from "@/lib/action";
 import { diff, logActivity } from "@/lib/audit";
@@ -63,7 +63,7 @@ export async function saveProduct(id: string | null, raw: ProductInput) {
           after: Object.fromEntries(rest.map((k) => [k, d.after[k]])),
         });
     }
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: id ? "Product saved" : `${input.name} added` };
   });
 }
@@ -78,7 +78,7 @@ export async function setStock(id: string, stock_status: "in_stock" | "low_stock
     const { error } = await db.from("products").update({ stock_status }).eq("id", id);
     if (error) throw new Error(error.message);
     await logActivity(admin, { action: "product.stock_changed", entityType: "product", entityId: id, entityLabel: before.name, before: { stock_status: before.stock_status }, after: { stock_status } });
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: `${before.name} updated` };
   });
 }
@@ -92,7 +92,7 @@ export async function deleteProduct(id: string) {
     const { error } = await db.from("products").delete().eq("id", id);
     if (error) throw new Error(error.message);
     await logActivity(admin, { action: "product.deleted", entityType: "product", entityId: id, entityLabel: before.name, before });
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: `${before.name} removed — past orders keep their record` };
   });
 }
@@ -127,7 +127,7 @@ export async function saveCategory(id: string | null, raw: CategoryInput) {
       if (error) throw new Error(error.message);
       await logActivity(admin, { action: "category.updated", entityType: "category", entityId: id, entityLabel: input.name, before: d.before, after: d.after });
     }
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: "Category saved" };
   });
 }
@@ -143,7 +143,7 @@ export async function deleteCategory(id: string) {
     const { error } = await db.from("categories").delete().eq("id", id);
     if (error) throw new Error(error.message);
     await logActivity(admin, { action: "category.deleted", entityType: "category", entityId: id, entityLabel: before.name, before });
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: `${before.name} deleted` };
   });
 }

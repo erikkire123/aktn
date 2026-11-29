@@ -1,4 +1,4 @@
-import { EyeOff, LayoutDashboard, LogOut, Store, Trophy } from "lucide-react";
+import { CalendarDays, Crown, EyeOff, LayoutDashboard, LogOut, ShieldCheck, ShoppingBag, Store, Trophy, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,9 +23,10 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
 
 export default async function ProfilePage({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
-  const viewer = await getViewer();
-  const p = await getPublicProfile(handle, viewer);
+  const viewerP = getViewer(); // starts now, in parallel with the profile lookup
+  const p = await getPublicProfile(handle, viewerP);
   if (!p) notFound();
+  const viewer = await viewerP;
 
   const isOwner = !!viewer && !!p.ownerDiscordId && viewer.discordId === p.ownerDiscordId;
   const pending = isOwner && p.customerId ? await ownerPendingOrders(p.customerId) : [];
@@ -72,6 +73,18 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="display truncate text-[30px] font-semibold leading-tight sm:text-[36px]">{p.displayName}</h1>
+                {p.staff && (
+                  <span
+                    className={
+                      p.staff.isOwner
+                        ? "inline-flex items-center gap-1 rounded-full bg-crimson px-2.5 py-0.5 text-[12px] font-semibold text-white shadow-[0_6px_24px_-6px_rgb(229_22_43/0.7)]"
+                        : "inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.07] px-2.5 py-0.5 text-[12px] font-semibold text-paper"
+                    }
+                  >
+                    {p.staff.isOwner ? <Crown className="size-3.5" /> : <ShieldCheck className="size-3.5" />}
+                    {p.staff.isOwner ? "Owner" : p.staff.position}
+                  </span>
+                )}
                 {p.rank && !hasRoleForRank && <span className={`rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${RANK_STYLE[p.rank.id]}`}>{p.rank.name}</span>}
               </div>
               <p className="mt-0.5 text-[14px] text-silver-dim">{[p.discordUsername && `@${p.discordUsername}`, p.robloxUsername && `Roblox: ${p.robloxUsername}`].filter(Boolean).join(" · ")}</p>
@@ -90,7 +103,14 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
               <ShareButton path={`/u/${encodeURIComponent(shareHandle)}`} />
             </div>
           </div>
-          <ProfileBadges badges={p.badges} className="mt-6" />
+          {(p.joinedServer || p.discordSince || p.lastPurchase) && (
+            <dl className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13px]">
+              {p.joinedServer && <Info icon={<UserRound className="size-3.5" />} k="Joined the server" v={date(p.joinedServer)} />}
+              {p.lastPurchase && <Info icon={<ShoppingBag className="size-3.5" />} k="Last purchase" v={date(p.lastPurchase)} />}
+              {p.discordSince && <Info icon={<CalendarDays className="size-3.5" />} k="On Discord since" v={new Date(p.discordSince).toLocaleDateString("en-GB", { month: "short", year: "numeric" })} />}
+            </dl>
+          )}
+          <ProfileBadges badges={p.badges} className="mt-5" />
         </div>
       </section>
 
@@ -185,5 +205,15 @@ function OrderList({ orders, pending }: { orders: PublicOrder[]; pending?: boole
         </li>
       ))}
     </ul>
+  );
+}
+
+function Info({ icon, k, v }: { icon: React.ReactNode; k: string; v: string }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="text-silver-dim">{icon}</span>
+      <dt className="text-silver-dim">{k}</dt>
+      <dd className="font-medium text-paper">{v}</dd>
+    </div>
   );
 }

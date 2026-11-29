@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { refreshPublic } from "@/lib/refresh";
 import { z } from "zod";
 import { action } from "@/lib/action";
 import { diff, logActivity } from "@/lib/audit";
@@ -39,7 +39,7 @@ export async function saveStaff(id: string | null, raw: StaffInput) {
       if (error) throw new Error(error.message);
       await logActivity(admin, { action: "staff.updated", entityType: "staff", entityId: id, entityLabel: input.display_name, before: d.before, after: d.after });
     }
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: "Team updated" };
   });
 }
@@ -53,7 +53,7 @@ export async function deleteStaff(id: string) {
     const { error } = await db.from("staff_members").delete().eq("id", id);
     if (error) throw new Error(error.message);
     await logActivity(admin, { action: "staff.deleted", entityType: "staff", entityId: id, entityLabel: before.display_name, before });
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: `${before.display_name} removed from the team page` };
   });
 }
@@ -85,7 +85,7 @@ export async function saveTestimonial(id: string | null, raw: TestimonialInput) 
       if (error) throw new Error(error.message);
       await logActivity(admin, { action: "testimonial.updated", entityType: "testimonial", entityId: id, entityLabel: input.author_name, before: d.before, after: d.after });
     }
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: "Testimonial saved" };
   });
 }
@@ -99,7 +99,7 @@ export async function deleteTestimonial(id: string) {
     const { error } = await db.from("testimonials").delete().eq("id", id);
     if (error) throw new Error(error.message);
     await logActivity(admin, { action: "testimonial.deleted", entityType: "testimonial", entityId: id, entityLabel: before.author_name, before });
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: "Testimonial deleted" };
   });
 }

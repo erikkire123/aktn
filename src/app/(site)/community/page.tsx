@@ -5,7 +5,8 @@ import { PageHeader } from "@/components/site/page-header";
 import { ProfileSearch } from "@/components/site/profile-search";
 import { PurchaseFeed } from "@/components/site/purchase-feed";
 import { Avatar } from "@/components/ui/primitives";
-import { customersByRank, recentPurchases } from "@/lib/data/community";
+import { communityMembers, customersByRank, recentPurchases } from "@/lib/data/community";
+import { MemberDirectory } from "@/components/site/member-directory";
 import { getLeaderboard } from "@/lib/data/public";
 import { cn } from "@/lib/format";
 import { RANKS, RANK_STYLE } from "@/lib/ranks";
@@ -13,7 +14,7 @@ import { RANKS, RANK_STYLE } from "@/lib/ranks";
 export const revalidate = 60;
 
 export default async function CommunityPage() {
-  const [board, feed, byRank] = await Promise.all([getLeaderboard(10), recentPurchases(12), customersByRank()]);
+  const [board, feed, byRank, dir] = await Promise.all([getLeaderboard(10), recentPurchases(12), customersByRank(), communityMembers()]);
   const vips = byRank.members.filter((m) => m.rank === "vip");
 
   return (
@@ -46,6 +47,14 @@ export default async function CommunityPage() {
           <LeaderboardTable rows={board.data.slice(0, 8)} compact />
         </section>
       </div>
+
+      {dir.members.length > 0 && (
+        <section className="mt-16">
+          <h2 className="display mb-1.5 text-[24px] font-semibold">Members</h2>
+          <p className="mb-5 text-[14px] text-silver-dim">{dir.filtered ? "Everyone in the AKTN Discord with a customer role." : "Everyone in the AKTN Discord."} Tap anyone to see their profile.</p>
+          <MemberDirectory members={dir.members} roles={dir.roles} />
+        </section>
+      )}
 
       <section className="mt-16">
         <h2 className="display mb-1.5 text-[24px] font-semibold">Customers by rank</h2>

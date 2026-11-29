@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { refreshPublic } from "@/lib/refresh";
 import { z } from "zod";
 import { action } from "@/lib/action";
 import { logActivity } from "@/lib/audit";
@@ -28,7 +28,7 @@ export async function saveCustomerRoles(ids: string[]) {
       before: { roles: before.map(name).join(", ") || "none" },
       after: { roles: valid.map(name).join(", ") || "none" },
     });
-    revalidatePath("/", "layout");
+    refreshPublic();
     return { ok: true, message: "Profile roles saved" };
   });
 }
