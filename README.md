@@ -2,7 +2,7 @@
 
 Storefront and private staff dashboard for AKTN STORE, a Revengers X marketplace.
 
-- **Public site:** home, shop (Yen calculator with slider, set amounts and custom amounts; crates with bundle sizes; exclusive items; search, sort, Premium price calculator, order slip, Gamepass buttons), rewards, top-spenders leaderboard, team (live Discord avatars), and an Info page covering how to buy, payments, rules and sell to us. Phones get an app-style bottom tab bar.
+- **Public site:** home, Discord login with customer profiles (rank, server roles, orders), shop (Yen set amounts up to 5m per order; crates with bundle sizes; exclusive items; search, sort, Plus price calculator, order slip, Gamepass buttons), rewards, top-spenders leaderboard, team (live Discord avatars), and an Info page covering how to buy, payments, rules and sell to us. Phones get an app-style bottom tab bar.
 - **Dashboard (`/admin`):** Discord sign-in with an allowlist. It has an overview with revenue charts, orders, customers with automatic ranks, products and categories with image uploads, the team page, testimonials, an append-only activity log, and staff access with roles and permissions.
 - **No fake data.** Every public number (stats, leaderboard, testimonials) comes from records staff enter. The site never takes payment: every Buy button sends the customer to a Discord ticket.
 
@@ -26,6 +26,7 @@ cp .env.example .env.local
    1. `supabase/migrations/0001_schema.sql` creates the tables, security rules, functions, the append-only log and the `media` storage bucket.
    2. `supabase/migrations/0002_seed.sql` loads categories, every product at its launch price, and the team. Run this one **once only**.
    3. `supabase/migrations/0003_gamepass_links.sql` adds Gamepass links to products. It's safe to re-run.
+   4. `supabase/migrations/0004_plus_accounts.sql` renames Premium to Plus, removes Robux from the public stats, and adds settings. It's safe to re-run.
 3. Go to **Project Settings → API** and copy into `.env.local`:
    - Project URL → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon` `public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -64,6 +65,22 @@ Open <http://localhost:3000>. For the dashboard, go to <http://localhost:3000/ad
 
 ## How things work
 
+### Customer login and profiles
+
+Customers can log in with Discord using the **Log in** button in the navbar. This uses the same Discord login as the dashboard, and no extra setup is needed. Their profile page (`/account`) shows their Discord avatar and name, their server roles, their rank and discount, their totals, and all their orders.
+
+- Orders link up through the **Discord ID** on the customer record, so staff should fill in the Discord ID when they add a customer.
+- Customers only ever see their own orders. Logging in doesn't give anyone dashboard access.
+- Logged-in customers see their own rank discount on prices in the shop and in their copied order.
+
+### Discord server roles on profiles
+
+1. Add to your environment: `DISCORD_BOT_TOKEN` (see below) and `DISCORD_GUILD_ID`. To get the guild ID, turn on Developer Mode in Discord, right-click your server and choose **Copy Server ID**.
+2. Add the bot to your server by opening this link with your app's Client ID filled in: `https://discord.com/oauth2/authorize?client_id=YOUR_CLIENT_ID&scope=bot&permissions=0`. It needs no permissions.
+3. In the dashboard, go to **Discord roles**, tick the 3–4 customer roles, and save.
+
+Roles show on the customer's profile and on their page in the dashboard, in the roles' own colours. Changes made in Discord show up within about 5 minutes.
+
 ### Orders, ranks and discounts
 
 - Staff record each sale under **Orders → New order** after the ticket is handled. The server recalculates totals, so the browser can't tamper with them.
@@ -77,7 +94,7 @@ Open <http://localhost:3000>. For the dashboard, go to <http://localhost:3000/ad
   | Loyal Customer | 3 orders | 8% |
   | VIP Customer | 5 orders **or** 1,000 R$ spent | 10% |
 
-- **Discounts never stack.** Each order gets the single highest discount it qualifies for: the rank discount or Roblox Premium's 30%. The rank used is the one the customer held *before* this order.
+- **Plus and rank discounts stack.** Roblox Plus transfers skip Roblox's 30% tax, so Plus takes 30% off first, then the rank discount applies to that. For example, a VIP paying with Plus pays 1,000 → 700 → **630 R$**. The rank used is the one the customer held *before* this order.
 - Discount modes in the order editor:
   - **Automatic:** applies the rule above.
   - **Keep:** freezes the discount on an existing order, so editing an old order doesn't reprice it.
@@ -85,11 +102,11 @@ Open <http://localhost:3000>. For the dashboard, go to <http://localhost:3000/ad
 - Order lines save a copy of the product's name and price at the time of sale, so later price changes or deleted products don't rewrite history.
 - When a status change moves a customer to a new rank, the change is logged automatically.
 
-> **Want Premium and loyalty discounts to stack?** Change `resolveDiscount` in `src/lib/pricing.ts`. It's the one place that applies the rule.
+> All discount maths lives in `stackDiscounts` in `src/lib/pricing.ts`.
 
 ### Rounding
 
-Discount amounts round to the nearest Robux, and exact halves round in the customer's favour. For example, 195 R$ with Premium = 195 − 59 = **136 R$**.
+Discount amounts round to the nearest Robux, and exact halves round in the customer's favour. For example, 195 R$ with Plus = 195 − 59 = **136 R$**.
 
 ### Security
 
@@ -121,14 +138,9 @@ The bot needs no permissions and doesn't have to join any server. It's used only
 
 Nothing else on the site claims to be live Discord data. Leaderboard avatars come from Roblox's public thumbnails API when a customer has a Roblox user ID on file.
 
-### Yen calculator and custom amounts
+### Yen
 
-The Yen products in **Products → Yen** are the *set amounts* (1k, 10k, 100k, 1m, 2.5m), and each needs its **Yen delivered** field set. Customers can tap a set amount, drag the slider, or type any amount (e.g. `150k` or `1.5m`), from 1k to 10m in steps of 1k.
-
-- Set amounts cost exactly their listed price.
-- Custom amounts are priced on a sliding scale between the two nearest set amounts and rounded up to whole Robux. For example, 150k costs 279 R$ and 500k costs 864 R$. More Yen never costs less. The rule is in `src/lib/yen.ts`.
-- Editing a set amount's price updates the whole scale.
-- Staff can record custom Yen in an order with **Add Yen** in the order editor. The price is recalculated on the server.
+The shop only sells the Yen *set amounts* (the Yen products in **Products → Yen**, each with **Yen delivered** set). Customers can buy more than one of a set amount, up to **5m Yen per order** in total; the cart enforces the limit. Custom amounts are arranged in a Discord ticket, and staff record them with **Add Yen** in the order editor by entering the amount and the price agreed in the ticket.
 
 ### Gamepass links
 
@@ -137,6 +149,26 @@ Each product has an optional **Gamepass link** in **Products → Edit**. Only `h
 - the link is included in the order message customers paste into their ticket.
 
 Custom Yen amounts never show a Gamepass button, because staff arrange those in the ticket.
+
+### Order message
+
+**Copy order** puts a short message on the customer's clipboard, ready to paste into a ticket, for example:
+
+```
+**AKTN Store order**
+
+• 2m Yen — 3,400 R$
+• 20 Release Crates — 46 R$
+• Headless — 800 R$
+
+Payment: Roblox Plus
+Subtotal: 4,246 R$
+Plus −30%: −1,274 R$
+VIP Customer −10%: −297 R$
+**Total: 2,675 R$**
+
+Roblox username: KaitoRX
+```
 
 ### Testimonials
 

@@ -1,5 +1,5 @@
 "use client";
-import { Activity, Boxes, KeyRound, LayoutGrid, LogOut, MessageSquareQuote, Receipt, Store, Users, UsersRound } from "lucide-react";
+import { Activity, BadgeCheck, Boxes, KeyRound, LayoutGrid, LogOut, MessageSquareQuote, Receipt, Store, Users, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/format";
@@ -15,6 +15,7 @@ const ITEMS: { href: string; label: string; icon: typeof Store; perm?: Permissio
   { href: "/admin/products", label: "Products", icon: Boxes, perm: "products.manage" },
   { href: "/admin/team", label: "Team page", icon: UsersRound, perm: "staff.manage" },
   { href: "/admin/testimonials", label: "Testimonials", icon: MessageSquareQuote, perm: "testimonials.manage" },
+  { href: "/admin/discord", label: "Discord roles", icon: BadgeCheck, perm: "staff.manage" },
   { href: "/admin/activity", label: "Activity log", icon: Activity, perm: "logs.view" },
   { href: "/admin/access", label: "Staff access", icon: KeyRound, perm: "access.manage" },
 ];

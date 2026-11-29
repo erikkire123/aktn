@@ -31,7 +31,7 @@ const ownerIds = () =>
 export const isOwnerId = (id: string) => ownerIds().includes(id);
 
 /** Discord user ID from a Supabase user signed in with the Discord provider. */
-function discordIdOf(user: User): string | null {
+export function discordIdOf(user: User): string | null {
   const identity = user.identities?.find((i) => i.provider === "discord");
   const id = (identity?.identity_data?.provider_id ?? identity?.identity_data?.sub ?? identity?.id ?? user.user_metadata?.provider_id) as
     | string
@@ -39,7 +39,7 @@ function discordIdOf(user: User): string | null {
   return id && /^\d{15,21}$/.test(id) ? id : null;
 }
 
-function displayNameOf(user: User) {
+export function displayNameOf(user: User) {
   const m = user.user_metadata ?? {};
   return (m.custom_claims?.global_name || m.full_name || m.name || m.user_name || "Admin") as string;
 }

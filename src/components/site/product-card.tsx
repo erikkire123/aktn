@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { STOCK_LABEL, tierLabel, type ProductGroup } from "@/lib/catalogue";
 import { cn, robux } from "@/lib/format";
-import { premiumPrice } from "@/lib/pricing";
+import { plusPrice } from "@/lib/pricing";
 import { Badge } from "../ui/primitives";
 import { ProductVisual } from "./product-visual";
 
@@ -59,7 +59,7 @@ export function ProductCard({ group, onOpen, hideFeatured }: { group: ProductGro
               {multi && <span className="mr-1 text-[12px] font-normal text-silver-dim">from</span>}
               {robux(group.minPrice)}
             </p>
-            <p className="tabular mt-1 text-[11px] text-silver-dim">{robux(premiumPrice(group.minPrice))} with Premium</p>
+            <p className="tabular mt-1 text-[11px] text-silver-dim">{robux(plusPrice(group.minPrice))} with Plus</p>
           </div>
           <span className="hidden rounded-full border border-white/10 px-3 py-1 text-[12px] font-medium text-silver transition-colors group-hover:border-crimson/50 group-hover:bg-crimson group-hover:text-white sm:inline">
             {group.available ? "Buy" : "View"}

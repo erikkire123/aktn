@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: "AKTN STORE — Revengers X marketplace", template: "%s · AKTN STORE" },
+  title: { default: "AKTN Store", template: "AKTN Store" },
   description: "Your trusted Revengers X marketplace. Yen, crates and exclusive items — paid in Robux, handled by real staff in Discord.",
   icons: { icon: "/icon.png" },
   openGraph: { images: ["/og.jpg"], siteName: "AKTN STORE" },

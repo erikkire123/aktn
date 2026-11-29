@@ -35,3 +35,53 @@ export async function fetchDiscordUser(id: string): Promise<DiscordProfile | nul
 }
 
 export const discordIntegrationEnabled = () => Boolean(process.env.DISCORD_BOT_TOKEN);
+
+/* ------------------------------------------------------------------ */
+/* Server roles. Needs DISCORD_BOT_TOKEN + DISCORD_GUILD_ID, and the   */
+/* bot must be added to the server (no permissions required).          */
+/* ------------------------------------------------------------------ */
+
+export interface DiscordRole {
+  id: string;
+  name: string;
+  color: string | null; // hex, null when the role has no colour
+  position: number;
+  managed: boolean;
+}
+
+export const guildConfigured = () => Boolean(process.env.DISCORD_BOT_TOKEN && process.env.DISCORD_GUILD_ID);
+
+async function discordGet<T>(path: string, revalidate: number): Promise<T | null> {
+  const token = process.env.DISCORD_BOT_TOKEN;
+  if (!token) return null;
+  try {
+    const res = await fetch(`https://discord.com/api/v10${path}`, { headers: { Authorization: `Bot ${token}` }, next: { revalidate, tags: ["discord-guild"] } });
+    if (!res.ok) {
+      if (res.status === 403 || res.status === 401) console.error(`[discord] ${res.status} on ${path} — is the bot in the server and the token current?`);
+      return null;
+    }
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchGuildRoles(): Promise<DiscordRole[]> {
+  const guild = process.env.DISCORD_GUILD_ID;
+  if (!guild) return [];
+  const roles = await discordGet<{ id: string; name: string; color: number; position: number; managed: boolean }[]>(`/guilds/${guild}/roles`, 300);
+  return (roles ?? [])
+    .filter((r) => r.id !== guild) // @everyone
+    .map((r) => ({ id: r.id, name: r.name, color: r.color ? `#${r.color.toString(16).padStart(6, "0")}` : null, position: r.position, managed: r.managed }))
+    .sort((a, b) => b.position - a.position);
+}
+
+/** A member's roles in the store's Discord server (null if not a member / not configured). */
+export async function fetchGuildMember(userId: string): Promise<{ roles: DiscordRole[]; nick: string | null } | null> {
+  const guild = process.env.DISCORD_GUILD_ID;
+  if (!guild || !/^\d{15,21}$/.test(userId)) return null;
+  const [member, roles] = await Promise.all([discordGet<{ roles: string[]; nick: string | null }>(`/guilds/${guild}/members/${userId}`, 300), fetchGuildRoles()]);
+  if (!member) return null;
+  const byId = new Map(roles.map((r) => [r.id, r]));
+  return { roles: member.roles.map((id) => byId.get(id)).filter((r): r is DiscordRole => !!r), nick: member.nick };
+}

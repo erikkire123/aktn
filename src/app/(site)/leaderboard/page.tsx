@@ -3,7 +3,6 @@ import { Notice, PageHeader } from "@/components/site/page-header";
 import { getLeaderboard } from "@/lib/data/public";
 
 export const revalidate = 60;
-export const metadata = { title: "Top spenders" };
 
 export default async function LeaderboardPage() {
   const { data, error } = await getLeaderboard(50);

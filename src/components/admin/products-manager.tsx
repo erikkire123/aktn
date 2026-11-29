@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { deleteCategory, deleteProduct, saveCategory, saveProduct, setStock, type CategoryInput, type ProductInput } from "@/app/admin/_actions/catalogue";
 import { STOCK_LABEL } from "@/lib/catalogue";
 import { compactYen, fmt } from "@/lib/format";
-import { premiumPrice } from "@/lib/pricing";
+import { plusPrice } from "@/lib/pricing";
 import type { Category, Product, StockStatus } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
 import { Button } from "../ui/button";
@@ -98,7 +98,7 @@ export function ProductsManager({ categories, products }: { categories: Category
                             {p.group_name && <span className="text-[11.5px] text-silver-dim">Group: {p.group_name}</span>}
                           </td>
                           <td className="tabular px-3 py-2.5 text-right font-semibold">{fmt(p.price)} R$</td>
-                          <td className="tabular px-3 py-2.5 text-right text-[12px] text-silver-dim">{fmt(premiumPrice(p.price))} Premium</td>
+                          <td className="tabular px-3 py-2.5 text-right text-[12px] text-silver-dim">{fmt(plusPrice(p.price))} Plus</td>
                           <td className="tabular px-3 py-2.5 text-right text-[12px] text-silver-dim">{p.yen_amount ? compactYen(p.yen_amount) : p.bundle_size > 1 ? `×${fmt(p.bundle_size)}` : ""}</td>
                           <td className="px-3 py-2.5">
                             <select
@@ -236,7 +236,7 @@ function ProductDialog({ product, categories, defaultCategory, onClose }: { prod
           <Label htmlFor="p-price" hint="Gamepass price, incl. 30% fee">Price (R$)</Label>
           <input id="p-price" required type="number" min={0} step={1} className="field tabular" value={String(f.price)} onChange={(e) => set("price", Number(e.target.value))} />
           <p className="tabular mt-1 text-[11.5px] text-silver-dim">
-            Premium: {fmt(price)} − 30% = {fmt(premiumPrice(price))} R$
+            Plus: {fmt(price)} − 30% = {fmt(plusPrice(price))} R$
           </p>
         </div>
         <div>

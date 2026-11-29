@@ -4,13 +4,12 @@ import { PageHeader } from "@/components/site/page-header";
 import { RankTrack } from "@/components/site/rank-track";
 import { SectionHeading } from "@/components/ui/primitives";
 
-export const metadata = { title: "Customer rewards" };
 
 const RULES = [
   "Only successful (completed) orders count towards your rank.",
   "Your rank updates as soon as staff record your completed order.",
-  "Only your single highest discount applies — discounts don't stack, including with the Premium discount.",
-  "Your rank discount is applied by staff in your purchase ticket.",
+  "Paying with Roblox Plus? Your rank discount still applies on top of the 30% Plus discount.",
+  "Log in with Discord to see your rank, and your discount on every price in the shop.",
 ];
 
 export default function RewardsPage() {
@@ -32,14 +31,15 @@ export default function RewardsPage() {
           </ul>
         </div>
         <div>
-          <SectionHeading title="Example" sub="A customer with 2 completed orders is a Returning Customer." />
+          <SectionHeading title="Example" sub="A Returning Customer (2 completed orders) paying with Roblox Plus." />
           <div className="glass rounded-2xl p-5 text-[14px]">
             <dl className="tabular space-y-2">
-              <Row k="Order: Hakari Aura" v="2,000 R$" />
-              <Row k="Returning Customer discount (5%)" v="−100 R$" accent />
+              <Row k="Hakari Aura" v="2,000 R$" />
+              <Row k="Plus −30% (no Roblox tax)" v="−600 R$" accent />
+              <Row k="Returning Customer −5%" v="−70 R$" accent />
               <div className="flex justify-between border-t border-white/[0.06] pt-2 font-semibold">
                 <dt>You pay</dt>
-                <dd>1,900 R$</dd>
+                <dd>1,330 R$</dd>
               </div>
             </dl>
             <p className="mt-4 text-[13px] text-silver-dim">

@@ -35,6 +35,7 @@ const LABELS: Record<string, string> = {
   "admin.reactivated": "Admin reactivated",
   "admin.removed": "Admin access removed",
   "admin.signed_in": "Signed in",
+  "settings.customer_roles": "Profile roles changed",
 };
 
 export const actionLabel = (a: string) => LABELS[a] ?? a;
@@ -55,6 +56,7 @@ export const ACTION_GROUPS = [
   { value: "staff", label: "Team" },
   { value: "testimonial", label: "Testimonials" },
   { value: "admin", label: "Admin access" },
+  { value: "settings", label: "Settings" },
 ];
 
 export function formatValue(v: unknown): string {

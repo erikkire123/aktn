@@ -2,7 +2,7 @@ import "server-only";
 import { createServiceClient } from "./supabase/admin";
 import type { AdminSession } from "./auth";
 
-type EntityType = "order" | "customer" | "product" | "category" | "staff" | "testimonial" | "admin" | "system";
+type EntityType = "order" | "customer" | "product" | "category" | "staff" | "testimonial" | "admin" | "system" | "settings";
 
 export async function logActivity(
   admin: AdminSession,

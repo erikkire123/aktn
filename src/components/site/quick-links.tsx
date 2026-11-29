@@ -11,7 +11,7 @@ export function QuickLinks({ categories, products }: { categories: Category[]; p
     return prices.length ? Math.min(...prices) : null;
   };
   const tiles = [
-    { href: "/marketplace#section-yen", icon: JapaneseYen, title: "Yen", sub: "Pick an amount or type your own", from: min((c) => c.slug === "yen") },
+    { href: "/marketplace#section-yen", icon: JapaneseYen, title: "Yen", sub: "Set amounts from 1k to 5m", from: min((c) => c.slug === "yen") },
     { href: "/marketplace#section-crates", icon: Box, title: "Crates", sub: "Fall, Release, Series 1 & 2", from: min((c) => c.slug.endsWith("-crates")) },
     { href: "/marketplace#section-exclusive-items", icon: Gem, title: "Exclusive items", sub: "Auras, outfits & rare cosmetics", from: min((c) => c.slug === "exclusive-items") },
   ];

@@ -2,7 +2,7 @@ import { Sidebar } from "@/components/admin/sidebar";
 import { requirePage } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Dashboard", robots: { index: false, follow: false } };
+export const metadata = { title: { absolute: "AKTN Store Panel" }, robots: { index: false, follow: false } };
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const admin = await requirePage();

@@ -1,9 +1,9 @@
 import { DISCORD } from "@/lib/config";
 
 const STEPS = [
-  { title: "Pick what you want", body: "Browse the marketplace and add items to your order slip, or pick one product and choose Buy." },
+  { title: "Pick what you want", body: "Add what you want to your order in the shop, then tap Copy order." },
   { title: "Join the Discord", body: "Join discord.gg/aktn. If the invite doesn't work, use the backup link in the footer." },
-  { title: "Open a purchase ticket", body: "Open a ticket in the server and paste your order. Include your Roblox username and payment method (Gamepass or Premium)." },
+  { title: "Open a purchase ticket", body: "Open a ticket in the server and paste your order. Include your Roblox username and payment method (Gamepass or Plus)." },
   { title: "Wait for official instructions", body: "Staff confirm the final price and send payment instructions in your ticket. Never pay before that." },
   { title: "Pay, then receive", body: "Once your payment is verified, your Yen, crates or items are delivered in-game." },
 ];

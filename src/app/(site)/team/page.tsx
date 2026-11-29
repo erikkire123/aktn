@@ -4,7 +4,6 @@ import { StaffGrid } from "@/components/site/staff-grid";
 import { getStaff } from "@/lib/data/public";
 
 export const revalidate = 300;
-export const metadata = { title: "Team" };
 
 export default async function TeamPage() {
   const { data } = await getStaff();

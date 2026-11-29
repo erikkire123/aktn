@@ -54,7 +54,7 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
   return <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>;
 }
 
-export const PAYMENT_LABEL = { gamepass: "Gamepass", premium: "Premium", other: "Other" } as const;
+export const PAYMENT_LABEL = { gamepass: "Gamepass", plus: "Plus", other: "Other" } as const;
 
 export function Th({ children, className }: { children?: ReactNode; className?: string }) {
   return <th className={cn("whitespace-nowrap px-4 py-2.5 text-left text-[12px] font-medium text-silver-dim", className)}>{children}</th>;

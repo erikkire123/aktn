@@ -44,7 +44,6 @@ export const getStats = async (): Promise<Loaded<PublicStats | null>> => {
           total_customers: Number(row.total_customers),
           completed_orders: Number(row.completed_orders),
           total_yen: Number(row.total_yen),
-          total_robux: Number(row.total_robux),
         }
       : null,
     error: r.error,

@@ -6,7 +6,6 @@ import { cn } from "@/lib/format";
 export function RankTrack({ compact }: { compact?: boolean }) {
   return (
     <ol className={cn("relative grid gap-3", compact ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-4")}>
-      {!compact && <div aria-hidden className="absolute left-0 right-0 top-[38px] hidden h-px bg-gradient-to-r from-white/5 via-white/15 to-crimson/60 lg:block" />}
       {RANKS.map((r, i) => {
         const vip = r.id === "vip";
         return (

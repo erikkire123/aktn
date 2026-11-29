@@ -29,6 +29,7 @@ interface Line {
   product_id: string | null;
   existing_item_id?: string;
   custom_yen?: number;
+  custom_price?: number;
   quantity: number;
   // snapshot for existing lines
   snapshot?: { name: string; category: string; unit_price: number; yen: number };
@@ -103,9 +104,14 @@ export function OrderForm({
     return products.filter((p) => p.category_id === yenCat?.id && p.yen_amount > 0).map((p) => ({ amount: p.yen_amount, price: p.price }));
   }, [products, categories]);
   const [customYen, setCustomYen] = useState("");
+  const [customPrice, setCustomPrice] = useState("");
+  const suggested = (() => {
+    const n = parseYen(customYen);
+    return n && n >= YEN_MIN ? yenPrice(snapYen(n), yenScale) : null;
+  })();
 
   const calcLines: CalcLine[] = lines.flatMap((l) => {
-    if (l.custom_yen) return [{ product_id: null, product_name: `Custom Yen — ${compactYen(l.custom_yen)}`, category_name: "Yen", unit_price: yenPrice(l.custom_yen, yenScale), quantity: l.quantity, yen_amount: l.custom_yen }];
+    if (l.custom_yen) return [{ product_id: null, product_name: `Custom Yen — ${compactYen(l.custom_yen)}`, category_name: "Yen", unit_price: l.custom_price ?? 0, quantity: l.quantity, yen_amount: l.custom_yen }];
     if (l.snapshot) return [{ product_id: l.product_id, product_name: l.snapshot.name, category_name: l.snapshot.category, unit_price: l.snapshot.unit_price, quantity: l.quantity, yen_amount: l.snapshot.yen }];
     const p = l.product_id ? pmap.get(l.product_id) : null;
     if (!p) return [];
@@ -136,7 +142,7 @@ export function OrderForm({
           payment_method: payment,
           transaction_at: new Date(when).toISOString(),
           notes,
-          items: lines.map((l) => ({ product_id: l.product_id, existing_item_id: l.existing_item_id, custom_yen: l.existing_item_id ? undefined : l.custom_yen, quantity: l.quantity })),
+          items: lines.map((l) => ({ product_id: l.product_id, existing_item_id: l.existing_item_id, custom_yen: l.existing_item_id ? undefined : l.custom_yen, custom_price: l.existing_item_id ? undefined : l.custom_price, quantity: l.quantity })),
           discount: discountMode === "manual" ? { mode: "manual", percent: manualPct } : discountMode === "keep" && order ? { mode: "keep" } : { mode: "auto" },
         }),
       { refresh: !!order },
@@ -187,7 +193,7 @@ export function OrderForm({
               {lines.map((l) => {
                 const p = l.product_id ? pmap.get(l.product_id) : null;
                 const name = l.custom_yen ? `Custom Yen — ${compactYen(l.custom_yen)}` : (l.snapshot?.name ?? p?.name ?? "Unknown product");
-                const price = l.custom_yen ? yenPrice(l.custom_yen, yenScale) : (l.snapshot?.unit_price ?? p?.price ?? 0);
+                const price = l.custom_yen ? (l.custom_price ?? 0) : (l.snapshot?.unit_price ?? p?.price ?? 0);
                 const priceChanged = l.snapshot && p && p.price !== l.snapshot.unit_price;
                 return (
                   <li key={l.key} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
@@ -197,7 +203,7 @@ export function OrderForm({
                         {robux(price)} each
                         {priceChanged && <span className="ml-1.5 text-amber-200/80">(price at order time — now {robux(p!.price)})</span>}
                         {l.snapshot && !p && !l.snapshot.name.startsWith("Custom Yen") && <span className="ml-1.5 text-white/30">(product removed)</span>}
-                        {l.custom_yen && <span className="ml-1.5 text-white/35">(sliding-scale price)</span>}
+                        {l.custom_yen && <span className="ml-1.5 text-white/35">(agreed price)</span>}
                       </p>
                     </div>
                     <input
@@ -243,11 +249,22 @@ export function OrderForm({
                 const n = parseYen(customYen);
                 if (n === null || n < YEN_MIN) return toast.error("Enter a Yen amount like 150k or 1.5m (minimum 1k)");
                 const amt = snapYen(n);
-                setLines((ls) => [...ls, { key: nextKey(), product_id: null, custom_yen: amt, quantity: 1 }]);
+                const price = customPrice.trim() === "" ? suggested : Math.round(Number(customPrice));
+                if (price === null || !Number.isFinite(price) || price < 0) return toast.error("Enter the price agreed in the ticket");
+                setLines((ls) => [...ls, { key: nextKey(), product_id: null, custom_yen: amt, custom_price: price, quantity: 1 }]);
                 setCustomYen("");
+                setCustomPrice("");
               }}
             >
-              <input value={customYen} onChange={(e) => setCustomYen(e.target.value)} placeholder="Custom Yen amount, e.g. 150k" className="field" aria-label="Custom Yen amount" />
+              <input value={customYen} onChange={(e) => setCustomYen(e.target.value)} placeholder="Custom Yen, e.g. 150k" className="field" aria-label="Custom Yen amount" />
+              <input
+                value={customPrice}
+                onChange={(e) => setCustomPrice(e.target.value.replace(/[^\d]/g, ""))}
+                inputMode="numeric"
+                placeholder={suggested !== null ? `${suggested} R$ (suggested)` : "Agreed price R$"}
+                className="field tabular !w-48"
+                aria-label="Agreed price in Robux"
+              />
               <Button type="submit" variant="secondary">
                 Add Yen
               </Button>
@@ -263,7 +280,7 @@ export function OrderForm({
               onChange={setPayment}
               options={[
                 { value: "gamepass", label: "Gamepass" },
-                { value: "premium", label: "Premium" },
+                { value: "plus", label: "Plus" },
                 { value: "other", label: "Other" },
               ]}
             />
@@ -344,7 +361,7 @@ export function OrderForm({
               Automatic would apply {autoCalc.discount_percent}% ({autoCalc.discount_source}) → {robux(autoCalc.total)}.
             </p>
           )}
-          <p className="mt-3 text-[11.5px] leading-relaxed text-silver-dim">Only the single highest discount applies. Only completed orders count towards rank and the leaderboard.</p>
+          <p className="mt-3 text-[11.5px] leading-relaxed text-silver-dim">Automatic: Plus (−30%) and the customer&apos;s rank discount stack. Only completed orders count towards rank and the leaderboard.</p>
           <Button className="mt-5 w-full" size="lg" onClick={submit} loading={pending} disabled={!customerId || !lines.length}>
             {order ? "Save changes" : "Create order"}
           </Button>

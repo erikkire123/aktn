@@ -1,199 +1,152 @@
 "use client";
-import { ExternalLink, JapaneseYen, ShoppingBag } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Check, Copy, ExternalLink, JapaneseYen, Minus, Plus, ShoppingBag } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { isBuyable } from "@/lib/catalogue";
-import { cn, compactYen, fmt, robux } from "@/lib/format";
-import { applyDiscount, PREMIUM_DISCOUNT } from "@/lib/pricing";
-import type { PaymentMethod, Product } from "@/lib/types";
-import { parseYen, sliderToYen, snapYen, YEN_MAX, YEN_MIN, yenPrice, yenToSlider } from "@/lib/yen";
+import { DISCORD } from "@/lib/config";
+import { cn, fmt, robux } from "@/lib/format";
+import type { Product } from "@/lib/types";
 import { Button } from "../ui/button";
 import { Segmented } from "../ui/segmented";
-import { buildTicketMessage, copyAndOpenDiscord, useOrderSlip, type SlipItem } from "./order-slip";
+import { useMe } from "./me";
+import { buildTicketMessage, copyOrder, itemLabel, MAX_YEN, PriceBreakdown, toSlipItem, useOrderSlip } from "./order-slip";
+
+const short = (n: number) => (n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(2)}m` : n >= 1_000 ? `${+(n / 1_000).toFixed(2)}k` : String(n));
 
 /**
- * Yen: pick a set amount, drag the slider, or type any amount ("150k", "1.5m").
- * Set amounts are the Yen products from the dashboard; custom amounts are priced
- * on a sliding scale between them (see lib/yen.ts).
+ * Yen: set amounts only (from the dashboard), with a quantity, up to 5m Yen per order.
+ * Custom amounts are arranged in a Discord ticket.
  */
-export function YenCalculator({ presets: products, compact }: { presets: Product[]; compact?: boolean }) {
-  const presets = useMemo(
-    () =>
-      products
-        .filter((p) => p.yen_amount > 0)
-        .sort((a, b) => a.yen_amount - b.yen_amount)
-        .map((p) => ({ product: p, amount: p.yen_amount, price: p.price, buyable: isBuyable(p.stock_status) })),
-    [products],
-  );
-  const scale = useMemo(() => presets.map((p) => ({ amount: p.amount, price: p.price })), [presets]);
-  const firstBuyable = presets.find((p) => p.buyable);
-  const [amount, setAmount] = useState<number>(presets.find((p) => p.amount === 100_000)?.amount ?? firstBuyable?.amount ?? 100_000);
-  const [text, setText] = useState<string | null>(null);
-  const [method, setMethod] = useState<PaymentMethod>("gamepass");
+export function YenCalculator({ presets: products }: { presets: Product[] }) {
+  const presets = useMemo(() => products.filter((p) => p.yen_amount > 0 && p.yen_amount <= MAX_YEN).sort((a, b) => a.yen_amount - b.yen_amount), [products]);
   const slip = useOrderSlip();
+  const me = useMe();
+  const [id, setId] = useState<string>(() => (presets.find((p) => p.yen_amount === 100_000 && isBuyable(p.stock_status)) ?? presets.find((p) => isBuyable(p.stock_status)) ?? presets[0])?.id ?? "");
+  const [qty, setQty] = useState(1);
+  const [copied, setCopied] = useState(false);
 
-  const preset = presets.find((p) => p.amount === amount);
-  const price = yenPrice(amount, scale);
-  const calc = applyDiscount(price, method === "premium" ? PREMIUM_DISCOUNT : 0);
-  const anyBuyable = presets.some((p) => p.buyable);
-  const available = preset ? preset.buyable : anyBuyable;
+  const p = presets.find((x) => x.id === id) ?? presets[0];
+  const maxQty = p ? Math.max(1, Math.floor(MAX_YEN / p.yen_amount)) : 1;
+  useEffect(() => setQty((q) => Math.min(q, maxQty)), [maxQty]);
+  useEffect(() => setCopied(false), [id, qty, slip.method]);
+  if (!p) return null;
 
-  if (!presets.length) return null;
-
-  const item: SlipItem = preset
-    ? { productId: preset.product.id, name: preset.product.name, category: "Yen", price: preset.price, quantity: 1, yen: amount, gamepass: preset.product.gamepass_url }
-    : { productId: `yen-custom-${amount}`, name: `${compactYen(amount)} (custom)`, category: "Yen", price, quantity: 1, yen: amount };
-
-  const commitText = () => {
-    if (text === null) return;
-    const n = parseYen(text);
-    if (n === null) toast.error("Type an amount like 150k, 1.5m or 250000");
-    else {
-      const s = snapYen(n);
-      if (s !== n) toast(`Rounded to ${fmt(s)} ¥`, { description: `Amounts go in steps of 1,000 between ${compactYen(YEN_MIN)} and ${compactYen(YEN_MAX)}.` });
-      setAmount(s);
-    }
-    setText(null);
-  };
+  const buyable = isBuyable(p.stock_status);
+  const item = toSlipItem(p, "Yen", qty);
+  const total = p.yen_amount * qty;
 
   return (
-    <section className={cn("glass relative overflow-hidden rounded-3xl", !compact && "border-white/[0.09]")} aria-label="Yen calculator">
+    <section className="glass relative overflow-hidden rounded-3xl" aria-label="Buy Yen">
       <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-crimson/15 blur-[90px]" />
-      <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
+      <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.3fr_1fr] lg:gap-10">
         <div>
-          <div className="flex items-center gap-2 text-[13px] text-silver-dim">
-            <JapaneseYen className="size-4 text-crimson" /> Buy Yen
-          </div>
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+            <JapaneseYen className="size-4 text-crimson" /> Yen
+          </h2>
+          <p className="tabular display mt-4 text-[52px] font-semibold leading-none tracking-[-0.04em] sm:text-[64px]">
+            {short(total)}
+            <span className="ml-2 text-[0.5em] text-silver-dim">Yen</span>
+          </p>
 
-          <label htmlFor="yen-amount" className="sr-only">
-            Yen amount
-          </label>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="tabular display relative inline-grid max-w-full text-[44px] font-semibold leading-none tracking-[-0.04em] sm:text-[56px]">
-              <span aria-hidden className="invisible col-start-1 row-start-1 whitespace-pre px-1">
-                {(text ?? fmt(amount)) || "0"}
-              </span>
-              <input
-                id="yen-amount"
-                size={1}
-                inputMode="decimal"
-                value={text ?? fmt(amount)}
-                onFocus={(e) => {
-                  setText(fmt(amount));
-                  requestAnimationFrame(() => e.target.select());
-                }}
-                onChange={(e) => setText(e.target.value)}
-                onBlur={commitText}
-                onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
-                className="col-start-1 row-start-1 w-full min-w-0 rounded-lg bg-transparent px-1 text-paper outline-none transition-colors focus:bg-white/[0.05]"
-              />
-            </span>
-            <span className="display text-[28px] font-semibold text-silver-dim sm:text-[34px]">¥</span>
-          </div>
-          <p className="mt-1.5 text-[12px] text-silver-dim">Tap the number to type any amount — e.g. 150k or 1.5m.</p>
-
-          <input
-            type="range"
-            min={0}
-            max={1000}
-            step={1}
-            value={yenToSlider(amount)}
-            onChange={(e) => setAmount(sliderToYen(Number(e.target.value)))}
-            aria-label="Yen amount slider"
-            aria-valuetext={`${fmt(amount)} Yen`}
-            className="yen-range mt-6 w-full"
-            style={{ ["--fill" as string]: `${yenToSlider(amount) / 10}%` }}
-          />
-          <div className="mt-1 flex justify-between text-[11px] text-white/30">
-            <span>{compactYen(YEN_MIN)}</span>
-            <span>{compactYen(YEN_MAX)}</span>
-          </div>
-
-          <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-5">
-            {presets.map((p) => {
-              const active = p.amount === amount;
+          <p className="mb-2 mt-7 text-[13px] font-medium text-silver">Amount</p>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {presets.map((x) => {
+              const active = x.id === p.id;
+              const ok = isBuyable(x.stock_status);
               return (
                 <button
-                  key={p.product.id}
+                  key={x.id}
                   type="button"
-                  disabled={!p.buyable}
-                  onClick={() => setAmount(p.amount)}
+                  disabled={!ok}
+                  onClick={() => {
+                    setId(x.id);
+                    setQty(1);
+                  }}
+                  aria-pressed={active}
                   className={cn(
-                    "rounded-xl border px-2.5 py-2 text-left transition-[border-color,background] duration-200",
+                    "rounded-xl border px-2.5 py-2.5 text-left transition-[border-color,background] duration-200",
                     active ? "border-crimson/60 bg-crimson/[0.09] shadow-[0_0_0_3px_rgb(229_22_43/0.1)]" : "border-white/[0.08] bg-white/[0.02] hover:border-white/15",
                     "disabled:opacity-35",
                   )}
                 >
-                  <span className="tabular block text-[13px] font-semibold">{compactYen(p.amount)}</span>
-                  <span className="tabular block text-[11.5px] text-silver-dim">{p.buyable ? robux(p.price) : "Sold out"}</span>
+                  <span className="tabular block text-[14px] font-semibold">{short(x.yen_amount)}</span>
+                  <span className="tabular block text-[11.5px] text-silver-dim">{ok ? robux(x.price) : "Sold out"}</span>
                 </button>
               );
             })}
           </div>
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="inline-flex items-center rounded-full border border-white/[0.08] bg-white/[0.03]">
+              <button type="button" className="p-2.5 text-silver hover:text-paper disabled:opacity-30" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Fewer">
+                <Minus className="size-4" />
+              </button>
+              <span className="tabular w-8 text-center text-sm font-medium" aria-live="polite">
+                {qty}
+              </span>
+              <button type="button" className="p-2.5 text-silver hover:text-paper disabled:opacity-30" onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} aria-label="More">
+                <Plus className="size-4" />
+              </button>
+            </div>
+            <span className="text-[12.5px] text-silver-dim">
+              {qty >= maxQty ? `Max ${short(MAX_YEN)} Yen per order` : `× ${short(p.yen_amount)}`}
+            </span>
+          </div>
+          <p className="mt-5 text-[12.5px] text-silver-dim">
+            Need a different amount?{" "}
+            <a href={DISCORD.primary} target="_blank" rel="noopener noreferrer" className="text-paper underline decoration-white/25 underline-offset-4 hover:decoration-white">
+              Ask in a Discord ticket
+            </a>
+            .
+          </p>
         </div>
 
         <div className="flex flex-col rounded-2xl border border-white/[0.07] bg-black/25 p-5">
-          <div className="flex items-center justify-between gap-2">
-            <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", preset ? "border-emerald-400/20 bg-emerald-400/[0.08] text-emerald-200" : "border-white/10 text-silver")}>
-              {preset ? "Set amount" : "Custom amount"}
-            </span>
-            <Segmented
-              size="sm"
-              value={method}
-              onChange={setMethod}
-              options={[
-                { value: "gamepass", label: "Gamepass" },
-                { value: "premium", label: "Premium" },
-              ]}
-            />
+          <Segmented
+            className="self-start"
+            size="sm"
+            value={slip.method}
+            onChange={slip.setMethod}
+            options={[
+              { value: "gamepass", label: "Gamepass" },
+              { value: "plus", label: "Plus −30%" },
+            ]}
+          />
+          <div className="mt-5">
+            <PriceBreakdown subtotal={p.price * qty} method={slip.method} />
           </div>
-
-          <dl className="tabular mt-5 space-y-1.5 text-[13px]">
-            <div className="flex justify-between">
-              <dt className="text-silver-dim">{compactYen(amount)}</dt>
-              <dd className="text-silver">{robux(price)}</dd>
-            </div>
-            {method === "premium" && (
-              <div className="flex justify-between">
-                <dt className="text-silver-dim">Premium −30%</dt>
-                <dd className="text-crimson-bright">−{robux(calc.amount)}</dd>
-              </div>
-            )}
-          </dl>
-          <div className="mt-3 flex items-baseline justify-between border-t border-white/[0.07] pt-3">
-            <span className="text-[13px] font-medium">Total</span>
-            <span className="tabular display text-[34px] font-semibold leading-none">{robux(calc.total)}</span>
-          </div>
-          <p className="mt-2 text-[11.5px] leading-relaxed text-silver-dim">
-            {preset ? "Fixed price." : "Custom amounts are priced between our set amounts. Staff confirm the final price in your ticket."}
-          </p>
-
-          <div className="mt-auto grid gap-2 pt-5">
-            <Button disabled={!available} onClick={() => copyAndOpenDiscord(buildTicketMessage([item], method))}>
-              Buy via Discord ticket
+          <div className="mt-auto grid gap-2 pt-6">
+            <Button
+              disabled={!buyable}
+              onClick={() => {
+                if (!slip.add(item)) return;
+                toast.success("Added to your order", { description: itemLabel(item, qty), action: { label: "View", onClick: () => slip.setOpen(true) } });
+              }}
+            >
+              <ShoppingBag className="size-4" /> Add to order
             </Button>
             <div className="grid grid-cols-2 gap-2">
               <Button
                 variant="secondary"
-                disabled={!available}
-                onClick={() => {
-                  slip.add(item);
-                  toast.success("Added to order slip", { description: compactYen(amount), action: { label: "View", onClick: () => slip.setOpen(true) } });
+                disabled={!buyable}
+                onClick={async () => {
+                  if (await copyOrder(buildTicketMessage([item], slip.method, me))) setCopied(true);
                 }}
               >
-                <ShoppingBag className="size-4" /> Add
+                {copied ? <Check className="size-4" /> : <Copy className="size-4" />} {copied ? "Copied" : "Copy"}
               </Button>
-              {preset?.product.gamepass_url ? (
-                <a href={preset.product.gamepass_url} target="_blank" rel="noopener noreferrer" className="glass inline-flex h-10 items-center justify-center gap-1.5 rounded-full text-sm font-medium text-paper transition hover:bg-white/[0.08]">
+              {p.gamepass_url ? (
+                <a href={p.gamepass_url} target="_blank" rel="noopener noreferrer" className="glass inline-flex h-10 items-center justify-center gap-1.5 rounded-full text-sm font-medium text-paper transition hover:bg-white/[0.08]">
                   Gamepass <ExternalLink className="size-3.5" />
                 </a>
               ) : (
-                <span className="inline-flex h-10 items-center justify-center rounded-full border border-dashed border-white/10 px-2 text-center text-[11.5px] text-white/30">
-                  {preset ? "No gamepass" : "Gamepass via ticket"}
-                </span>
+                <a href={DISCORD.primary} target="_blank" rel="noopener noreferrer" className="glass inline-flex h-10 items-center justify-center rounded-full text-sm font-medium text-paper transition hover:bg-white/[0.08]">
+                  Discord
+                </a>
               )}
             </div>
-            {preset?.product.gamepass_url && <p className="text-[11px] leading-relaxed text-silver-dim">Only buy the gamepass after staff confirm your order in the ticket.</p>}
+            {p.gamepass_url && <p className="text-[11px] leading-relaxed text-silver-dim">Only buy the gamepass after staff confirm your order in the ticket.</p>}
+            <p className="tabular text-[11px] text-white/30">{fmt(total)} Yen</p>
           </div>
         </div>
       </div>

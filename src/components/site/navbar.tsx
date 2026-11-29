@@ -9,7 +9,10 @@ import { cn } from "@/lib/format";
 import { NAV } from "@/lib/nav";
 import { buttonClass } from "../ui/button";
 import { DiscordIcon } from "./discord-icon";
+import { useDiscordLogin } from "./login-button";
+import { useMe } from "./me";
 import { OrderSlipButton } from "./order-slip";
+import { Avatar } from "../ui/primitives";
 
 export function Navbar() {
   const path = usePathname();
@@ -52,6 +55,7 @@ export function Navbar() {
         </ul>
         <div className="ml-auto flex items-center gap-1 md:ml-0">
           <OrderSlipButton />
+          <AccountButton />
           <a href={DISCORD.primary} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "sm", "!px-3 sm:!px-3.5")} aria-label="Join Discord">
             <DiscordIcon className="size-4" />
             <span className="hidden sm:inline">Join Discord</span>
@@ -93,3 +97,20 @@ export function TabBar() {
   );
 }
 
+
+function AccountButton() {
+  const me = useMe();
+  const { login, loading } = useDiscordLogin();
+  if (me === null) return <span className="size-9" aria-hidden />;
+  if (me.signedIn)
+    return (
+      <Link href="/account" className="rounded-full p-0.5 transition hover:ring-2 hover:ring-white/15" aria-label="Your profile" title={me.name}>
+        <Avatar src={me.avatarUrl} name={me.name} size={32} />
+      </Link>
+    );
+  return (
+    <button onClick={login} disabled={loading} className="h-8 rounded-full px-3 text-[13px] font-medium text-silver transition hover:bg-white/[0.06] hover:text-paper disabled:opacity-50">
+      {loading ? "…" : "Log in"}
+    </button>
+  );
+}

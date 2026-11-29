@@ -1,4 +1,4 @@
-import { applyDiscount, resolveDiscount } from "./pricing";
+import { applyDiscount, stackDiscounts } from "./pricing";
 import { rankFor } from "./ranks";
 import type { PaymentMethod } from "./types";
 
@@ -19,6 +19,7 @@ export type DiscountMode = { mode: "auto" } | { mode: "keep"; percent: number; s
  *
  * `history` = the customer's completed orders EXCLUDING this order, so the
  * discount reflects the rank they held when placing it.
+ * Automatic mode stacks Plus (30%) with the rank discount — see lib/pricing.ts.
  */
 export function calculateOrder(lines: CalcLine[], payment: PaymentMethod, history: { orders: number; spent: number }, discount: DiscountMode) {
   const priced = lines.map((l) => ({ ...l, line_total: l.unit_price * l.quantity }));
@@ -26,20 +27,21 @@ export function calculateOrder(lines: CalcLine[], payment: PaymentMethod, histor
   const yen_total = priced.reduce((s, l) => s + l.yen_amount * l.quantity, 0);
   const rank = rankFor(history.orders, history.spent);
 
-  let percent: number;
-  let source: string;
-  if (discount.mode === "manual") {
-    percent = clampPct(discount.percent);
-    source = "Manual";
-  } else if (discount.mode === "keep") {
-    percent = clampPct(discount.percent);
-    source = discount.source;
+  let percent: number, source: string, amount: number, total: number;
+  if (discount.mode === "auto") {
+    const s = stackDiscounts(subtotal, { paymentMethod: payment, rankDiscount: rank.discount, rankName: rank.name });
+    percent = s.percent;
+    source = s.source;
+    amount = s.amount;
+    total = s.total;
   } else {
-    const best = resolveDiscount({ paymentMethod: payment, rankDiscount: rank.discount, rankName: rank.name });
-    percent = best.percent;
-    source = best.source;
+    const pct = clampPct(discount.percent);
+    const d = applyDiscount(subtotal, pct);
+    percent = pct;
+    source = discount.mode === "manual" ? "Manual" : discount.source;
+    amount = d.amount;
+    total = d.total;
   }
-  const { amount, total } = applyDiscount(subtotal, percent);
   return { lines: priced, subtotal, yen_total, discount_percent: percent, discount_source: source, discount_amount: amount, total, rank };
 }
 

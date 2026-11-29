@@ -3,7 +3,7 @@ import { getSessionState } from "@/lib/auth";
 import { LoginCard } from "./login-card";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Admin sign in", robots: { index: false } };
+export const metadata = { title: { absolute: "AKTN Store Panel" }, robots: { index: false } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const state = await getSessionState();

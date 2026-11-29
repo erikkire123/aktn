@@ -9,13 +9,12 @@ import { ButtonLink } from "@/components/ui/button";
 import { RobuxIcon } from "@/components/ui/primitives";
 import { DISCORD, discordUserUrl } from "@/lib/config";
 import { INFO_SECTIONS } from "@/lib/nav";
-import { discountAmount, PREMIUM_DISCOUNT } from "@/lib/pricing";
+import { discountAmount, PLUS_DISCOUNT } from "@/lib/pricing";
 
-export const metadata = { title: "Info — how to buy, payments & rules" };
 
 const RULES = [
   { title: "No going first", points: ["AKTN STORE does not go first when buying or selling items.", "The buyer or seller must send their payment or item first.", "No exceptions unless a trusted middleman is agreed upon."] },
-  { title: "Payment methods & discounts", points: ["All listed prices include the 30% Gamepass surcharge.", "Payments through Roblox Premium receive a 30% discount.", "Agree on the payment method and final price before purchasing."] },
+  { title: "Payment methods & discounts", points: ["All listed prices include the 30% Gamepass surcharge.", "Payments through Roblox Plus receive a 30% discount, because Plus transfers skip Roblox's 30% tax.", "Agree on the payment method and final price before purchasing."] },
   { title: "Payment confirmation", points: ["Payment is always confirmed as received before the item is delivered.", "Screenshots alone do not count as proof of payment."] },
   { title: "No refunds", points: ["All completed trades and purchases are final unless an issue is caused by AKTN STORE."] },
   { title: "Respect", points: ["Treat everyone respectfully.", "Scamming, chargebacks and fake payment proofs are not tolerated."] },
@@ -61,8 +60,8 @@ export default function InfoPage() {
             <Method
               highlight="30% off"
               icon={<BadgePercent className="size-7 text-silver" />}
-              title="Robux via Roblox Premium"
-              points={["Accepted payment method.", "Get an exclusive 30% discount on listed prices.", "Mention Premium when you open your purchase ticket."]}
+              title="Robux via Roblox Plus"
+              points={["Accepted payment method.", "30% off listed prices — Plus transfers skip Roblox's 30% tax, so you don't pay it.", "Your loyalty rank discount still applies on top.", "Mention Plus when you open your purchase ticket."]}
             />
           </div>
           <div className="glass mt-3 overflow-x-auto rounded-2xl">
@@ -72,7 +71,7 @@ export default function InfoPage() {
                   <th className="px-5 py-3 font-medium">Example</th>
                   <th className="px-5 py-3 text-right font-medium">Gamepass</th>
                   <th className="px-5 py-3 text-right font-medium">−30%</th>
-                  <th className="px-5 py-3 text-right font-medium">Premium</th>
+                  <th className="px-5 py-3 text-right font-medium">Plus</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.04]">
@@ -83,7 +82,7 @@ export default function InfoPage() {
                     ["Hakari Aura", 2000],
                   ] as const
                 ).map(([n, price]) => {
-                  const off = discountAmount(price, PREMIUM_DISCOUNT);
+                  const off = discountAmount(price, PLUS_DISCOUNT);
                   return (
                     <tr key={n}>
                       <td className="px-5 py-3">{n}</td>

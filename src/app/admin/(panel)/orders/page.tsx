@@ -55,7 +55,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           <select name="payment" defaultValue={sp.payment ?? "all"} className="field !w-auto" aria-label="Payment method">
             <option value="all">Any payment</option>
             <option value="gamepass">Gamepass</option>
-            <option value="premium">Premium</option>
+            <option value="plus">Plus</option>
             <option value="other">Other</option>
           </select>
           <button className={buttonClass("secondary")}>Filter</button>

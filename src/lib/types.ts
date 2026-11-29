@@ -1,6 +1,6 @@
 export type StockStatus = "in_stock" | "low_stock" | "out_of_stock" | "unavailable";
 export type OrderStatus = "pending" | "completed" | "cancelled" | "refunded";
-export type PaymentMethod = "gamepass" | "premium" | "other";
+export type PaymentMethod = "gamepass" | "plus" | "other";
 export type AdminRole = "owner" | "administrator" | "moderator";
 
 export interface Category {
@@ -131,7 +131,6 @@ export interface PublicStats {
   total_customers: number;
   completed_orders: number;
   total_yen: number;
-  total_robux: number;
 }
 
 export interface LeaderboardRow {

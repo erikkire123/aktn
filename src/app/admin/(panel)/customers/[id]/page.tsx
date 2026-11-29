@@ -9,6 +9,8 @@ import { can, requirePage } from "@/lib/auth";
 import { getCustomer, listLogs, listOrders } from "@/lib/data/admin";
 import { compactYen, date, fmt, robux } from "@/lib/format";
 import { rankProgress, RANK_STYLE } from "@/lib/ranks";
+import { RoleBadges } from "@/components/site/role-badges";
+import { viewerRoles } from "@/lib/viewer";
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await requirePage("customers.view");
@@ -16,7 +18,11 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const customer = await getCustomer(id);
   if (!customer) notFound();
-  const [orders, logs] = await Promise.all([can(admin, "orders.view") ? listOrders({ customerId: id }) : null, can(admin, "logs.view") ? listLogs({ entityId: id, pageSize: 50 }) : null]);
+  const [orders, logs, roles] = await Promise.all([
+    can(admin, "orders.view") ? listOrders({ customerId: id }) : null,
+    can(admin, "logs.view") ? listLogs({ entityId: id, pageSize: 50 }) : null,
+    customer.discord_id ? viewerRoles(customer.discord_id) : [],
+  ]);
   const prog = rankProgress(customer.completed_orders, Number(customer.total_spent));
 
   return (
@@ -124,6 +130,12 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               <Field k="Roblox user ID" v={customer.roblox_user_id} mono />
               <Field k="Discord username" v={customer.discord_username} />
               <Field k="Discord ID" v={customer.discord_id} mono />
+              {roles.length > 0 && (
+                <div>
+                  <dt className="mb-1.5 text-silver-dim">Discord roles</dt>
+                  <RoleBadges roles={roles} />
+                </div>
+              )}
               <Field k="First purchase" v={date(customer.first_purchase_at)} />
               <Field k="Most recent purchase" v={date(customer.last_purchase_at)} />
             </dl>

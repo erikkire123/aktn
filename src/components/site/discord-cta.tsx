@@ -10,7 +10,7 @@ export function DiscordCTA({ title = "Every order starts in Discord", body = "Jo
           <h2 className="display text-2xl font-semibold sm:text-[28px]">{title}</h2>
           <p className="mt-2 text-[15px] leading-relaxed text-silver">{body}</p>
         </div>
-        <div className="flex flex-col items-start gap-2 md:items-end">
+        <div className="flex shrink-0 flex-col items-stretch gap-2.5 text-center">
           <a href={DISCORD.primary} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "lg")}>
             <DiscordIcon className="size-[18px]" /> Join the AKTN Discord
           </a>

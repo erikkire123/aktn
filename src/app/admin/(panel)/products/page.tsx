@@ -8,7 +8,7 @@ export default async function ProductsPage() {
   const { categories, products } = await listCatalogue();
   return (
     <>
-      <PageTitle title="Products" sub="Prices are Gamepass prices and already include Roblox's 30% fee. Premium prices are calculated automatically." />
+      <PageTitle title="Products" sub="Prices are Gamepass prices and already include Roblox's 30% fee. Plus prices (−30%) are calculated automatically." />
       <ProductsManager categories={categories} products={products} />
     </>
   );

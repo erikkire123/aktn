@@ -39,7 +39,7 @@ export default async function Home() {
       <section className="mt-24">
         <SectionHeading
           title="The more you buy, the more you save"
-          sub="Every completed order moves you up a rank. Your best rank discount applies automatically in your ticket."
+          sub="Every completed order moves you up a rank, and your rank discount stacks with Plus. Log in to see yours."
           action={more("/rewards", "How rewards work")}
         />
         <RankTrack />
