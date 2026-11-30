@@ -55,6 +55,9 @@ export function CustomersTable({ customers, canManage }: { customers: CustomerSt
           <option value="joined">Recently added</option>
           <option value="name">Name</option>
         </select>
+        <a href="/admin/export/customers" className="glass inline-flex h-10 items-center justify-center rounded-full px-4 text-sm font-medium text-silver hover:bg-white/[0.08] hover:text-paper">
+          Export CSV
+        </a>
         {canManage && (
           <Button onClick={() => setAdding(true)}>
             <UserPlus className="size-4" /> Add customer

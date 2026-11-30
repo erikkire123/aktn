@@ -28,6 +28,7 @@ cp .env.example .env.local
    3. `supabase/migrations/0003_gamepass_links.sql` adds Gamepass links to products. It's safe to re-run.
    4. `supabase/migrations/0004_plus_accounts.sql` renames Premium to Plus, removes Robux from the public stats, and adds settings. It's safe to re-run.
    5. `supabase/migrations/0005_optional_dates.sql` makes order dates optional. It's safe to re-run.
+   6. `supabase/migrations/0006_invites.sql` adds the invite rewards tracker. It's safe to re-run.
 3. Go to **Project Settings → API** and copy into `.env.local`:
    - Project URL → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon` `public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -65,6 +66,49 @@ Open <http://localhost:3000>. For the dashboard, go to <http://localhost:3000/ad
 ---
 
 ## How things work
+
+### Private mode (default)
+
+The site is a **private staff tool**. Every page outside `/admin` redirects to the staff login, and search engines are told not to index anything.
+
+To bring the public storefront back, add `SITE_MODE=public` in Vercel and redeploy. Remove it to lock the site again.
+
+### Invite rewards (`/admin/invites`)
+
+This tracks who invited who, what each inviter has earned, and what's been paid out.
+
+- **Yen per invite:** click "Per invite" and set the amount. Every *valid* invite earns that much. Changing it only affects invites recorded afterwards; old ones keep their amount.
+- **Adding invites:**
+  - **Sync from Discord (automatic):** reads the same "Join Method / Invited by" data you see in Server Settings → Members, and adds every invite that isn't recorded yet, including the invite code. It runs by itself once a day and whenever you click **Sync from Discord**. Invites you already have are never changed, so your edits and redemptions are safe. Setup:
+    1. In Discord, give your bot a role with the **Manage Server** permission. Discord only shares join methods with that permission.
+    2. In Supabase, run `supabase/migrations/0007_invite_sync.sql`.
+    3. In Vercel, add the env var `CRON_SECRET` (any long random string) for the daily auto-sync, then redeploy.
+    - Discord only knows the inviter for people who joined through a normal invite link while that data existed. Members who joined long ago, through the vanity link, or through Server Discovery show no inviter; add those by hand or by CSV.
+    - Brand-new joins can take up to a minute to show up in Discord's search.
+    - This uses a Discord endpoint bots can call but that isn't officially documented. If Discord ever changes it, the button shows an error and everything else keeps working.
+  - **By hand:** use **Add invite** and pick the inviter and the member who joined from your Discord list. You can also paste a Discord ID for someone who left.
+  - **From Invite Tracker:** in Discord, run `/exportinvitedlist @user` (an Invite Tracker Premium command) and download the CSV. Then use **Import CSV**, pick the same user and upload the file. People already recorded are skipped, and invites the bot flagged as fake come in as **Fake**. A plain list of Discord IDs works too.
+  - Each member can only be invited once, and nobody can invite themselves.
+- **Status:** every invite is **Valid**, **Fake** or **Left**. Only valid invites earn Yen.
+- **Redeeming:** open an inviter's page, tick the invites you're paying for (or click Redeem all) and confirm. This records the amount, which staff member marked it, the time, and an optional note. Redeemed invites are locked; **Undo** in the redemption history unlocks them if it was a mistake.
+- **Inviter page:** shows the full chain of who invited them, everyone they invited, how many people *those* members went on to invite, their customer record, and their redemption history.
+- Every action goes into the activity log.
+
+### Members (`/admin/members`)
+
+This lists every Discord member, plus anyone in the invite log who has left. For each person it shows:
+- when they joined;
+- **who invited them**;
+- how many people they've invited, and the Yen they're owed;
+- their Roblox name, total spent and orders, if they're a customer.
+
+Filters: invited by someone, no inviter recorded, has invited, owed Yen, customers, left the server. Every column is sortable.
+
+### Spreadsheet exports
+
+The **Export CSV** buttons on Orders, Customers, Invite rewards (inviters, all invites, redemptions) and Members download a `.csv` file that opens in Excel or Google Sheets.
+
+**Permissions:** invite tracking and the members directory use the `invites.manage` permission. Owners always have it; give it to administrators and moderators under **Staff access**.
 
 ### Customer login and profiles
 

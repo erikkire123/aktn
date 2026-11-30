@@ -166,3 +166,101 @@ export async function listGuildMembers(): Promise<GuildMemberProfile[]> {
   }
   return out;
 }
+
+/** Dashboard diagnostic: can the bot list server members? (never cached) */
+export async function probeMemberList(): Promise<{ ok: boolean; status: number | null }> {
+  const token = process.env.DISCORD_BOT_TOKEN;
+  const guild = process.env.DISCORD_GUILD_ID;
+  if (!token || !guild) return { ok: false, status: null };
+  try {
+    const res = await fetch(`https://discord.com/api/v10/guilds/${guild}/members?limit=1`, { headers: { Authorization: `Bot ${token}` }, cache: "no-store" });
+    return { ok: res.ok, status: res.status };
+  } catch {
+    return { ok: false, status: null };
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Join method ("Invited by") — Discord's member-search endpoint       */
+/* ------------------------------------------------------------------ */
+
+export interface JoinSource {
+  userId: string;
+  username: string;
+  name: string;
+  joinedAt: string | null;
+  inviterId: string | null;
+  inviteCode: string | null;
+  joinSourceType: number | null;
+  bot: boolean;
+}
+
+/**
+ * Reads every member's join method (inviter + invite code) — the same data as
+ * Server Settings → Members → "Join Method". Uses Discord's member-search
+ * endpoint, which bots can call but which isn't in the official docs yet.
+ * Needs the bot to have the "Manage Server" permission in your server.
+ */
+export async function fetchJoinSources(): Promise<{ ok: true; rows: JoinSource[] } | { ok: false; status: number | null; message: string }> {
+  const token = process.env.DISCORD_BOT_TOKEN;
+  const guild = process.env.DISCORD_GUILD_ID;
+  if (!token || !guild) return { ok: false, status: null, message: "DISCORD_BOT_TOKEN and DISCORD_GUILD_ID need to be set." };
+
+  type Entry = {
+    member?: { user?: { id: string; username: string; global_name?: string | null; bot?: boolean }; nick?: string | null; joined_at?: string | null };
+    inviter_id?: string | null;
+    source_invite_code?: string | null;
+    join_source_type?: number | null;
+  };
+  const rows = new Map<string, JoinSource>();
+  let after: { guild_joined_at: number; user_id: string } | undefined;
+
+  for (let page = 0; page < 20; page++) {
+    let res: Response;
+    try {
+      res = await fetch(`https://discord.com/api/v10/guilds/${guild}/members-search`, {
+        method: "POST",
+        headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ limit: 1000, ...(after ? { after } : {}) }),
+        cache: "no-store",
+      });
+    } catch {
+      return { ok: false, status: null, message: "Couldn't reach Discord." };
+    }
+    if (res.status === 202) {
+      // Discord is still indexing the server — try again shortly.
+      return { ok: false, status: 202, message: "Discord is still indexing your server's members. Try again in a minute." };
+    }
+    if (!res.ok) {
+      const msg =
+        res.status === 403 || res.status === 401
+          ? "Discord refused. Give the bot a role with the “Manage Server” permission (Server Settings → Roles), then try again."
+          : res.status === 404
+            ? "Discord didn't recognise the request — the endpoint may have changed."
+            : `Discord returned an error (${res.status}).`;
+      return { ok: false, status: res.status, message: msg };
+    }
+    const json = (await res.json()) as { members?: Entry[]; total_result_count?: number };
+    const batch = json.members ?? [];
+    let added = 0;
+    for (const e of batch) {
+      const u = e.member?.user;
+      if (!u?.id || rows.has(u.id)) continue;
+      added++;
+      rows.set(u.id, {
+        userId: u.id,
+        username: u.username,
+        name: e.member?.nick ?? u.global_name ?? u.username,
+        joinedAt: e.member?.joined_at ?? null,
+        inviterId: e.inviter_id ?? null,
+        inviteCode: e.source_invite_code ?? null,
+        joinSourceType: e.join_source_type ?? null,
+        bot: !!u.bot,
+      });
+    }
+    const last = batch[batch.length - 1]?.member;
+    if (batch.length < 1000 || !added || !last?.user?.id || !last.joined_at) break;
+    after = { guild_joined_at: Date.parse(last.joined_at), user_id: last.user.id };
+  }
+  return { ok: true, rows: [...rows.values()] };
+}

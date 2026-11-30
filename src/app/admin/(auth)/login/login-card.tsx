@@ -25,7 +25,7 @@ export function LoginCard({ state, name, discordId, error }: { state: "unconfigu
       <p className="display text-xl font-bold tracking-[-0.02em]">
         AKTN <span className="text-crimson">STORE</span>
       </p>
-      <p className="mt-1 text-[13px] text-silver-dim">Staff dashboard</p>
+      <p className="mt-1 text-[13px] text-silver-dim">Staff panel — private</p>
 
       {state === "unconfigured" && (
         <div className="mt-8 rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] p-4 text-left text-[13px] leading-relaxed text-amber-100">
@@ -64,9 +64,11 @@ export function LoginCard({ state, name, discordId, error }: { state: "unconfigu
         </div>
       )}
 
-      <Link href="/" className="mt-8 inline-block text-[12px] text-silver-dim hover:text-paper">
-        Back to the store
-      </Link>
+      {process.env.NEXT_PUBLIC_SITE_MODE === "public" && (
+        <Link href="/" className="mt-8 inline-block text-[12px] text-silver-dim hover:text-paper">
+          Back to the store
+        </Link>
+      )}
     </div>
   );
 }

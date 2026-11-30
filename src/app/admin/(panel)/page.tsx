@@ -6,6 +6,8 @@ import { buttonClass } from "@/components/ui/button";
 import { Avatar, EmptyState } from "@/components/ui/primitives";
 import { can, requirePage } from "@/lib/auth";
 import { listCustomers, listLogs, overview, revenueSeries } from "@/lib/data/admin";
+import { listInviterStats } from "@/lib/data/invites";
+import { compactYen as cy } from "@/lib/format";
 import { compactYen, fmt, robux } from "@/lib/format";
 import { rankFor, RANK_STYLE } from "@/lib/ranks";
 
@@ -15,6 +17,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const canOrders = can(admin, "orders.view");
   const canCustomers = can(admin, "customers.view");
   const canLogs = can(admin, "logs.view");
+  const canInvites = can(admin, "invites.manage");
 
   const [stats, series, customers, logs] = await Promise.all([
     canOrders ? overview() : null,
@@ -22,6 +25,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     canCustomers ? listCustomers() : [],
     canLogs ? listLogs({ pageSize: 8 }) : null,
   ]);
+  const inviters = canInvites ? await listInviterStats().catch(() => []) : [];
+  const owedInviters = inviters.filter((r) => r.owed_yen > 0).sort((a, b) => b.owed_yen - a.owed_yen);
   const top = customers.filter((c) => c.completed_orders > 0).slice(0, 5);
   const hour = new Date().getUTCHours();
 
@@ -112,6 +117,36 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           </Panel>
         )}
       </div>
+
+      {canInvites && (
+        <Panel className="mt-4" title="Invite rewards" action={<Link href="/admin/invites" className="text-[12px] text-silver-dim hover:text-paper">Open tracker</Link>} bodyClass="!py-3">
+          <div className="flex flex-wrap gap-x-8 gap-y-2 text-[13px]">
+            <span>
+              <span className="text-silver-dim">Valid invites </span>
+              <span className="tabular font-semibold">{inviters.reduce((s, r) => s + r.valid_invites, 0)}</span>
+            </span>
+            <span>
+              <span className="text-silver-dim">Yen owed </span>
+              <span className="tabular font-semibold text-amber-200">{cy(inviters.reduce((s, r) => s + r.owed_yen, 0))}</span>
+            </span>
+            <span>
+              <span className="text-silver-dim">Yen paid out </span>
+              <span className="tabular font-semibold">{cy(inviters.reduce((s, r) => s + r.redeemed_yen, 0))}</span>
+            </span>
+          </div>
+          {owedInviters.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {owedInviters.slice(0, 8).map((r) => (
+                <li key={r.inviter_id}>
+                  <Link href={`/admin/invites/${r.inviter_id}`} className="tabular inline-flex items-center gap-1.5 rounded-full border border-amber-300/20 bg-amber-300/[0.06] px-3 py-1 text-[12.5px] text-amber-100 hover:border-amber-300/40">
+                    {r.inviter_name || r.inviter_id} · {cy(r.owed_yen)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      )}
 
       {logs && (
         <Panel className="mt-4" title="Recent activity" action={<Link href="/admin/activity" className="text-[12px] text-silver-dim hover:text-paper">Full log</Link>} bodyClass="!py-1">

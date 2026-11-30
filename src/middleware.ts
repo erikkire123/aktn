@@ -2,11 +2,26 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 /**
- * Refreshes the Supabase auth session for admin routes and bounces signed-out
- * visitors to the login page. Real authorisation (allowlist + permissions)
- * is enforced server-side in lib/auth.ts on every page and action.
+ * 1. Private mode (default): the whole site is staff-only. Every page outside
+ *    /admin and /auth redirects to /admin, which asks for a staff Discord login.
+ *    Set SITE_MODE=public to bring the public storefront back.
+ * 2. Refreshes the Supabase session on panel/auth routes. Real authorisation
+ *    (allowlist + permissions) is enforced server-side in lib/auth.ts.
  */
 export async function middleware(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  const isPanel = path.startsWith("/admin") || path.startsWith("/auth");
+  const publicSite = process.env.SITE_MODE === "public";
+  if (path.startsWith("/api/cron/")) return NextResponse.next(); // guarded by CRON_SECRET
+
+  if (!publicSite && !isPanel) {
+    const to = request.nextUrl.clone();
+    to.pathname = "/admin";
+    to.search = "";
+    return NextResponse.redirect(to);
+  }
+  if (!isPanel && !path.startsWith("/account") && path !== "/api/me") return NextResponse.next();
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return NextResponse.next();
@@ -24,7 +39,6 @@ export async function middleware(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getUser();
-  const path = request.nextUrl.pathname;
   if (!data.user && path.startsWith("/admin") && !path.startsWith("/admin/login")) {
     const login = request.nextUrl.clone();
     login.pathname = "/admin/login";
@@ -34,4 +48,6 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/admin/:path*", "/auth/:path*", "/account/:path*", "/api/me"] };
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|icon\\.png|og\\.jpg|banner\\.webp|robots\\.txt).*)"],
+};

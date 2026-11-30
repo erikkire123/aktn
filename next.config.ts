@@ -5,6 +5,8 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
   : undefined;
 
 const nextConfig: NextConfig = {
+  // One switch: SITE_MODE=public unlocks the storefront (also readable in the browser).
+  env: { NEXT_PUBLIC_SITE_MODE: process.env.SITE_MODE ?? "private" },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "cdn.discordapp.com" },

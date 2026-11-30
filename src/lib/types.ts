@@ -142,3 +142,47 @@ export interface LeaderboardRow {
 }
 
 export type ActionResult<T = undefined> = { ok: true; data?: T; message?: string } | { ok: false; error: string };
+
+export type InviteStatus = "valid" | "fake" | "left";
+
+export interface Invite {
+  id: string;
+  inviter_id: string;
+  inviter_name: string;
+  invited_id: string;
+  invited_name: string;
+  joined_at: string | null;
+  status: InviteStatus;
+  reward_yen: number;
+  redemption_id: string | null;
+  source: "manual" | "import" | "bot" | "discord";
+  invite_code: string | null;
+  notes: string;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface InviteRedemption {
+  id: string;
+  inviter_id: string;
+  inviter_name: string;
+  yen: number;
+  invites_count: number;
+  notes: string;
+  created_by: string | null;
+  created_by_name: string | null;
+  created_at: string;
+}
+
+export interface InviterStats {
+  inviter_id: string;
+  inviter_name: string;
+  valid_invites: number;
+  fake_invites: number;
+  left_invites: number;
+  earned_yen: number;
+  redeemed_yen: number;
+  owed_yen: number;
+  unredeemed_invites: number;
+  last_invite_at: string | null;
+}

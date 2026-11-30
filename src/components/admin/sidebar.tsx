@@ -1,5 +1,5 @@
 "use client";
-import { Activity, BadgeCheck, Boxes, KeyRound, LayoutGrid, LogOut, MessageSquareQuote, Receipt, Store, Users, UsersRound } from "lucide-react";
+import { Activity, BadgeCheck, Boxes, Gift, KeyRound, Contact, LayoutGrid, LogOut, MessageSquareQuote, Receipt, Store, Users, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/format";
@@ -12,6 +12,8 @@ const ITEMS: { href: string; label: string; icon: typeof Store; perm?: Permissio
   { href: "/admin", label: "Overview", icon: LayoutGrid },
   { href: "/admin/orders", label: "Orders", icon: Receipt, perm: "orders.view" },
   { href: "/admin/customers", label: "Customers", icon: Users, perm: "customers.view" },
+  { href: "/admin/invites", label: "Invite rewards", icon: Gift, perm: "invites.manage" },
+  { href: "/admin/members", label: "Members", icon: Contact, perm: "invites.manage" },
   { href: "/admin/products", label: "Products", icon: Boxes, perm: "products.manage" },
   { href: "/admin/team", label: "Team page", icon: UsersRound, perm: "staff.manage" },
   { href: "/admin/testimonials", label: "Testimonials", icon: MessageSquareQuote, perm: "testimonials.manage" },
@@ -50,9 +52,11 @@ export function Sidebar({ name, avatar, role, permissions }: { name: string; ava
             </Link>
           ))}
         </nav>
-        <Link href="/" target="_blank" className="mb-3 flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-silver-dim hover:text-paper">
-          <Store className="size-4" /> View store
-        </Link>
+        {process.env.NEXT_PUBLIC_SITE_MODE === "public" && (
+          <Link href="/" target="_blank" className="mb-3 flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-silver-dim hover:text-paper">
+            <Store className="size-4" /> View store
+          </Link>
+        )}
         <div className="glass flex items-center gap-2.5 rounded-2xl p-2.5">
           <Avatar src={avatar} name={name} size={32} />
           <div className="min-w-0 flex-1">

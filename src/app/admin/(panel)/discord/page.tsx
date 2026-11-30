@@ -1,13 +1,13 @@
 import { RolePicker } from "@/components/admin/role-picker";
 import { PageTitle, Panel } from "@/components/admin/ui";
 import { requirePage } from "@/lib/auth";
-import { fetchGuildRoles, guildConfigured } from "@/lib/discord";
+import { fetchGuildRoles, guildConfigured, probeMemberList } from "@/lib/discord";
 import { getShownRoleIds } from "@/lib/viewer";
 
 export default async function DiscordSettingsPage() {
   await requirePage("staff.manage");
   const configured = guildConfigured();
-  const [roles, selected] = await Promise.all([configured ? fetchGuildRoles() : [], getShownRoleIds()]);
+  const [roles, selected, probe] = await Promise.all([configured ? fetchGuildRoles() : [], getShownRoleIds(), configured ? probeMemberList() : null]);
 
   return (
     <>
@@ -27,6 +27,23 @@ export default async function DiscordSettingsPage() {
         </Panel>
       ) : (
         <Panel>
+          {probe && (
+            <div
+              className={
+                probe.ok
+                  ? "mb-5 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3 text-[13px] text-emerald-100"
+                  : "mb-5 rounded-xl border border-amber-300/25 bg-amber-300/[0.07] px-4 py-3 text-[13px] leading-relaxed text-amber-100"
+              }
+            >
+              {probe.ok ? (
+                "Member list is working — the Members section on the Community page will show everyone with these roles."
+              ) : (
+                <>
+                  <strong>The Members list on the Community page can&apos;t load{probe.status ? ` (Discord error ${probe.status})` : ""}.</strong> Turn on <strong>Server Members Intent</strong>: in the Discord developer portal, open your app, go to <strong>Bot → Privileged Gateway Intents</strong>, switch it on and click <strong>Save Changes</strong>. Profiles still work without it.
+                </>
+              )}
+            </div>
+          )}
           <RolePicker roles={roles} selected={selected} />
           <p className="mt-4 text-[12px] leading-relaxed text-silver-dim">
             Roles named exactly <span className="text-silver">Customer</span>, <span className="text-silver">Returning Customer</span>, <span className="text-silver">Loyal Customer</span> or{" "}

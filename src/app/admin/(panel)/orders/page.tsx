@@ -59,6 +59,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             <option value="other">Other</option>
           </select>
           <button className={buttonClass("secondary")}>Filter</button>
+          <a href="/admin/export/orders" className={buttonClass("ghost")}>
+            Export CSV
+          </a>
         </form>
       </div>
 

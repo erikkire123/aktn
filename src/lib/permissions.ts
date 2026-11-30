@@ -11,13 +11,14 @@ export const PERMISSIONS = {
   "staff.manage": "Manage public team page",
   "testimonials.manage": "Manage testimonials",
   "logs.view": "View activity log",
+  "invites.manage": "Invite tracker & member directory (add, import, redeem)",
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS | "access.manage";
 export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as (keyof typeof PERMISSIONS)[];
 
 /** Moderators can only ever hold a subset of order/customer permissions. */
-export const MODERATOR_ALLOWED: Permission[] = ["orders.view", "orders.manage", "customers.view", "customers.manage"];
+export const MODERATOR_ALLOWED: Permission[] = ["orders.view", "orders.manage", "customers.view", "customers.manage", "invites.manage"];
 export const MODERATOR_DEFAULT: Permission[] = ["orders.view", "orders.manage", "customers.view", "customers.manage"];
 export const ADMINISTRATOR_DEFAULT: Permission[] = ALL_PERMISSIONS.filter((p) => p !== "orders.delete" && p !== "customers.delete");
 
